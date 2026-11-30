@@ -21,7 +21,7 @@ from offrecord.normalize.fields import Window, iter_windows, make_field
 from offrecord.redact import detectors as det_registry
 from offrecord.redact.config import Config, from_mapping
 from offrecord.redact.detectors import business, people
-from offrecord.redact.merge import merge
+from offrecord.redact.merge import IN_EMAIL, NAME_LIKE, merge
 from offrecord.redact.replace import Mapping, Stats, apply
 
 INTERJECTION_MAX_WORDS = 6
@@ -38,6 +38,27 @@ def _project(span: Span, fields: dict[FieldId, Field]) -> Span:
     f = fields[span.field]
     s, e = f.project(span.view, span.start, span.end)
     return replace(span, start=s, end=e, view="orig")
+
+
+def _inside_rebuilt_email(span: Span, f: Field) -> bool:
+    """True for a name found inside an address the normaliser rebuilt ("tomasz.w@example.com"
+    from "tomasz dot w at example dot com"). Projected back, it covers the whole spoken address;
+    it is kept for coverage but marked so the merger labels the address as an email."""
+    if span.view == "orig" or span.category not in NAME_LIKE:
+        return False
+    text = f.views[span.view].text
+    a, b = span.start, span.end
+    while a > 0 and not text[a - 1].isspace():
+        a -= 1
+    while b < len(text) and not text[b].isspace():
+        b += 1
+    tok = text[a:b].rstrip(".,;:!?)'\"")
+    a += len(tok) - len(tok.lstrip("(<'\""))
+    b = a + len(tok.strip("(<'\""))
+    if "@" not in text[a:b] or (span.start, span.end) == (a, b):
+        return False
+    s, e = f.project(span.view, a, b)
+    return f.orig[s:e] != text[a:b]
 
 
 def _joined_fields(w: Window, doc: Document) -> Iterator[tuple[Field, list[tuple[Field, int]]]]:
@@ -117,6 +138,8 @@ def detect_document(doc: Document, config: Config) -> list[Span]:
             texts[f.id] = f.orig
         for d in detectors:
             for sp in d.detect(w):
+                if _inside_rebuilt_email(sp, fmap[sp.field]):
+                    sp = replace(sp, reason=sp.reason + IN_EMAIL)
                 spans.append(_project(sp, fmap))
         for jf, parts in _joined_fields(w, doc):
             jw = Window(w.index, [jf], [])
@@ -124,6 +147,8 @@ def detect_document(doc: Document, config: Config) -> list[Span]:
                 if d.name in ("people", "ner", "llm"):
                     continue  # names were scanned per field; models are too costly to repeat
                 for sp in d.detect(jw):
+                    if _inside_rebuilt_email(sp, jf):
+                        sp = replace(sp, reason=sp.reason + IN_EMAIL)
                     spans.extend(_split_back(sp, jf, parts))
     spans.extend(_propagate_model_names(spans, texts))
     spans.extend(_propagate_rule_names(spans, texts))
@@ -237,13 +262,14 @@ def _propagate_rule_names(spans: list[Span], texts: dict[FieldId, str]) -> list[
     for s in spans:
         if s.category != "PERSON" or s.action != "redact":
             continue
-        if not (s.detector in ("people.speaker", "denylist") or s.reason in sources):
+        reason = s.reason.replace(IN_EMAIL, "")
+        if not (s.detector in ("people.speaker", "denylist") or reason in sources):
             continue
         toks = re.findall(r"[^\W\d_]+", texts.get(s.field, "")[s.start : s.end])
         names = [t for t in toks if t.casefold() not in TITLE_WORDS]
         strong = (
             s.detector in ("people.speaker", "denylist")
-            or s.reason == "person:intro"
+            or reason == "person:intro"
             or len(names) >= 2
         )
         for tok in names:

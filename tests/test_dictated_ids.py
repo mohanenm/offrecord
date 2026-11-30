@@ -98,3 +98,28 @@ def test_plain_words_before_a_spoken_address_are_not_an_email():
     )
     # Only "any time at home dot test" is taken for a spoken email, never the whole clause.
     assert "check the outage status" in redact_document(doc, from_mapping({}))[0].turns[0].text
+
+
+@pytest.mark.parametrize(
+    ("text", "secret"),
+    [
+        ("It's tomasz dot w at example dot com.", "tomasz dot w at example dot com"),
+        ("Send it to w dot tomasz at example dot com.", "w dot tomasz at example dot com"),
+        ("Use tomasz underscore pell at pell dash co dot example.",
+         "tomasz underscore pell at pell dash co dot example"),
+        ("Written out, tomasz.w@example.com, thanks.", "tomasz.w@example.com"),
+    ],
+)  # fmt: skip
+def test_speaker_name_inside_an_email_stays_an_email(text, secret):
+    # A speaker's first name inside a dictated address used to give the whole address the
+    # speaker's person placeholder, so restore put the name back where the email was.
+    doc = adapters.get("txt").parse(f"Tomasz Pell: {text}\nDana Wren: ok\n", Limits())
+    i = text.index(secret)
+    hits = [
+        sp
+        for sp in detect_document(doc, from_mapping({}))
+        if sp.field == turn_field_id(0, "text") and sp.start <= i < sp.end
+    ]
+    assert len(hits) == 1
+    assert hits[0].category == "EMAIL"
+    assert (hits[0].start, hits[0].end) == (i, i + len(secret))
