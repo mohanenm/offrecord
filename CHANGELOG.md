@@ -116,8 +116,16 @@ All notable changes. Format based on Keep a Changelog. Versions are unreleased u
   User-set recall 68.6% -> 79.0% (Tier 0).
 - Fiscal quarters, bare years after a cue, codes/passwords and last-four digits now count as
   sensitive.
+- More Tier 0 rules for names and places: a surname initial after a name ("Marco T."), a
+  given name after a relationship word even when it is an ordinary word ("my brother grant"),
+  road numbers ("US-1", "i ninety", "take the 405"), regions ("the Panhandle", "Bay
+  Area"), a few city abbreviations ("SF", "NYC"), lower-case street names after a location
+  word ("off sunrise boulevard") and unit letters ("unit B"). A name that is an ordinary word
+  is no longer repeated into lower-case text right after a determiner ("the grant money").
 
 ### Fixed
+- A dictated email that starts with a speaker's name ("tomasz dot w at example dot com") is
+  redacted as an email, not as that speaker, so restore puts the address back.
 - The bundled SCOWL licence was cut off partway; the full notice now ships.
 - A mapping made with a passphrase asks for the passphrase even when the default key exists.
 - Restore no longer writes wrong names into an LLM's answer. Placeholder numbers are drawn at

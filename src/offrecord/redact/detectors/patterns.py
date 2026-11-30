@@ -79,8 +79,11 @@ ADDRESS = re.compile(
     rf"(?i)\b\d{{1,6}}[a-z]?\s+(?:[a-z][\w'-]*\s+){{0,3}}(?:{STREET_WORDS})\b\.?"
     r"(?:,?\s+(?:flat|apt|apartment|suite|unit|floor|fl|#)\.?\s*\w{1,5})?"
 )
+# "unit 4", "suite 400", "Unit B", "apartment c": a lower-case letter alone, but never "a" or
+# "i" ("flat a little").
 UNIT = re.compile(
-    r"(?i)\b(?:flat|apt|apartment|suite|unit|po\s+box|p\.o\.\s+box)\.?\s*#?\d{1,6}\w?\b"
+    r"(?i)\b(?:flat|apt|apartment|suite|unit|po\s+box|p\.o\.\s+box)\.?"
+    r"(?:\s*#?\d{1,6}\w?\b|\s+(?-i:[A-Z]|[b-hj-z])\d{0,3}\b(?!['-]))"
 )
 US_STATES = (
     "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|"

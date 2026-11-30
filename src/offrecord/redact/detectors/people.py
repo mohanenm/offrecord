@@ -35,6 +35,15 @@ CUES = re.compile(
     r"congratulations|manager|boss|colleague|contact|rep|assistant|lead|head)\.?\s+"
     r"(?P<name>[^\W\d_]+(?:\s+[^\W\d_]+)?)"
 )
+# "my brother grant", "his wife AMBER": after a relationship word, a known given name is a name
+# even when it is also an ordinary word.
+RELATION_CUE = re.compile(
+    r"(?i)\b(?:my|his|her|their|our|your)\s+(?:room-?mate|flatmate|brother|sister|wife|husband|"
+    r"son|daughter|mom|mum|mother|dad|father|partner|friend|neighbou?r|cousin|nephew|niece|aunt|"
+    r"uncle|grandson|granddaughter|grandma|grandpa|grandmother|grandfather|boss|colleague|"
+    r"co-?worker|boyfriend|girlfriend|fiancee?|stepson|stepdaughter|stepmom|stepmum|stepdad)"
+    r"\s+(?P<name>[^\W\d_]+)\b"
+)
 STRONG_CUES = re.compile(
     r"(?i)^(?:my\s+name\s+is|name's|speaking\s+with|mr|mrs|ms|miss|mx|dr|prof|dear|named|called)"
 )
@@ -105,8 +114,56 @@ ORG_AFTER = frozenset(
 # Places without a list of place names: roads by number, capitalised words before a place word
 # ("High Street", "Wicker Park", even when the words are ordinary), and capitalised words after
 # a location cue ("in Fort Worth", "out of Cape Town", "our Leeds store").
+_NUM_1_99 = (
+    r"(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-](?:one|two|three|four|"
+    r"five|six|seven|eight|nine))?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+    r"twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)"
+)
+_US_STATES = (
+    "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ "
+    "NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY US SR SH FM CR"
+).split()
 ROUTE_RE = re.compile(
     r"(?i)\b(?:(?:route|highway|hwy|interstate|state\s+route)\s+\d{1,3}|i-\d{1,3})[a-z]?\b"
+    # "US-1", "LA-1", "SR-99": capitals only, so "pa-12" in a ticket number is left alone
+    rf"|\b(?-i:{'|'.join(_US_STATES)})-\d{{1,3}}\b"
+    # spoken: "i five", "interstate ninety", "highway fifty one" ("i" in lower case only; not
+    # "route four", which is as often a bus or delivery route)
+    rf"|\b(?:(?-i:i)|interstate|highway|hwy)\s+{_NUM_1_99}"
+    rf"(?:\s+hundred(?:\s+(?:and\s+)?{_NUM_1_99})?)?\b"
+)
+# "take the 405", "on the 5 north": a bare road number, only after a travel word and before a
+# break or a direction.
+BARE_ROUTE = re.compile(
+    r"(?i)\b(?:on|take|took|taking|off|onto|via|get\s+on|stay\s+on)\s+the\s+(?P<n>\d{1,3})"
+    r"(?=\s*(?:[,.;?!)]|$|\s(?:north|south|east|west|freeway|interchange|exit|through|past|"
+    r"to|and|or|until|at|in|with|because|so|but)\b))"
+)
+# A capitalised region after a lower-case "the" ("the Panhandle", "the Springs") or a
+# capitalised word before a region word ("Bay Area", "Front Range", "Western Slope").
+REGION_HEADS = frozenset(
+    "panhandle valley gorge springs slope range quarter coast delta basin plains woodlands keys "
+    "islands highlands lowlands peninsula shore heights hills vineyard strip bayou prairie "
+    "badlands midlands borders lakes reservation".split()
+)
+REGION_TAILS = frozenset(
+    "area range slope quarter region belt end side delta basin keys islands highlands gorge "
+    "reservation corridor triangle".split()
+)
+THE_REGION = re.compile(r"(?<=\bthe )(?P<w>[A-Z][a-z]+)\b(?!\s+[A-Z])")
+CAP_REGION = re.compile(r"(?<=[a-z,] )(?P<a>[A-Z][a-z]+) (?P<b>[A-Z][a-z]+)\b(?!\s+[A-Z])")
+# Well-known city abbreviations, in capitals in mixed-case text ("we flew into SF").
+CITY_ABBREVIATIONS = frozenset("SF NYC KC OKC STL ATL SLC PHX NOLA LA SoCal NorCal".split())
+CITY_ABBR_RE = re.compile(r"(?<![\w-])(?:" + "|".join(sorted(CITY_ABBREVIATIONS)) + r")(?![\w-])")
+# Lower-case street names after a location word ("off sunrise boulevard", "on old orchard
+# drive"); the word before the street word must not be generic ("the back road").
+STREET_PREP = re.compile(
+    r"(?i)\b(?:on|off|onto|along|down|up|at|near|by|past|to|from|in|via|toward|towards)\s+$"
+)
+GENERIC_STREET_WORD = frozenset(
+    "back side dirt gravel wrong right left long short narrow wide toll service access frontage "
+    "country open paved unpaved icy closed main high one two three four five first second third "
+    "same other next private public".split()
 )
 PLACE_CUE = re.compile(
     r"(?i)\b(?:in|at|from|out\s+of|near|across|into|outside|based\s+in|(?:moved|moving|"
@@ -343,6 +400,11 @@ class PeopleDetector:
             )
 
     def _cues(self, f: Field, text: str) -> Iterator[Span]:
+        for m in RELATION_CUE.finditer(text):
+            lw = m.group("name").lower()
+            if lw in self.proper and lw not in FUNCTION_WORDS and len(lw) >= 2:
+                yield Span(f.id, m.start("name"), m.end("name"), "PERSON", "people.cue", 0.6,
+                           None, "person:relation", view="norm")  # fmt: skip
         for m in CUES.finditer(text):
             words = m.group("name").split()
             strong = bool(STRONG_CUES.match(m.group()))
@@ -378,8 +440,16 @@ class PeopleDetector:
         for m in ROUTE_RE.finditer(text):
             yield Span(f.id, m.start(), m.end(), "LOCATION", "people.place", 0.6, None,
                        "place:route", view="norm")  # fmt: skip
+        for m in BARE_ROUTE.finditer(text):
+            yield Span(f.id, m.start("n"), m.end("n"), "LOCATION", "people.place", 0.5, None,
+                       "place:route", view="norm")  # fmt: skip
         toks = list(TOKEN_RE.finditer(text))
         n = len(toks)
+        mixed_case = any(c.islower() for c in text) and any(c.isupper() for c in text)
+        if mixed_case:
+            yield from self._regions(f, text)
+        else:
+            yield from self._lower_streets(f, text, toks)
         # "<word> Road" pairs need no capitals (ASR text is often all lower or upper case).
         for a, b in itertools.pairwise(toks):
             w, lw = a.group(), a.group().lower()
@@ -437,6 +507,40 @@ class PeopleDetector:
                            view="norm")  # fmt: skip
                 last_place = toks[k - 1].end()
             i = j
+
+    def _regions(self, f: Field, text: str) -> Iterator[Span]:
+        """Mixed-case text: "the Panhandle", "Bay Area", "Western Slope", "SF"."""
+        for m in THE_REGION.finditer(text):
+            if m.group("w").lower() in REGION_HEADS:
+                yield Span(f.id, m.start("w"), m.end("w"), "LOCATION", "people.place", 0.5,
+                           None, "place:region", view="norm")  # fmt: skip
+        for m in CAP_REGION.finditer(text):
+            a, b = m.group("a").lower(), m.group("b").lower()
+            if b in REGION_TAILS and a not in FUNCTION_WORDS and a not in CALENDAR:
+                yield Span(f.id, m.start("a"), m.end("b"), "LOCATION", "people.place", 0.5,
+                           None, "place:region", view="norm")  # fmt: skip
+        for m in CITY_ABBR_RE.finditer(text):
+            yield Span(f.id, m.start(), m.end(), "LOCATION", "people.place", 0.5, None,
+                       "place:abbreviation", view="norm")  # fmt: skip
+
+    def _lower_streets(self, f: Field, text: str, toks: list[re.Match[str]]) -> Iterator[Span]:
+        """Text without mixed case: "off sunrise boulevard", "on old orchard drive"."""
+        for k, t in enumerate(toks):
+            if t.group().lower() not in STREET_SUFFIX or k == 0:
+                continue
+            a = k
+            while a > 0 and k - a < 2 and _adjacent(text, toks[a - 1], toks[a]):
+                w = toks[a - 1].group().lower()
+                if w in FUNCTION_WORDS or w in DETERMINERS or w.isdigit():
+                    break
+                if a == k and w in GENERIC_STREET_WORD:
+                    break
+                a -= 1
+            before = text[max(0, toks[a].start() - 20) : toks[a].start()]
+            if a == k or not STREET_PREP.search(before):
+                continue
+            yield Span(f.id, toks[a].start(), t.end(), "LOCATION", "people.place", 0.5, None,
+                       "place:street", view="norm")  # fmt: skip
 
     def _uncased_places(self, f: Field, text: str, toks: list[re.Match[str]]) -> Iterator[Span]:
         """Speech-to-text output without capitals: "orange county", "salt lake city", "palm

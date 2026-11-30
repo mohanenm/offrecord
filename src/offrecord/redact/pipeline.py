@@ -159,16 +159,22 @@ def detect_document(doc: Document, config: Config) -> list[Span]:
 
 
 RUN_TOKEN = re.compile(r"[^\W\d_]+(?:['.][^\W\d_]+)*\.?")
+SURNAME_INITIAL = re.compile(r"[A-HJ-Z]\.")  # not "I.", which is more often the pronoun
 
 
-def _run_link(text: str, toks: list[re.Match[str]], a: int, b: int, k: int) -> bool:
-    """Tokens a and b are adjacent and token k may join a capitalised name run."""
+def _run_link(
+    text: str, toks: list[re.Match[str]], a: int, b: int, k: int, initial: bool = False
+) -> bool:
+    """Tokens a and b are adjacent and token k may join a capitalised name run. With
+    ``initial``, token k may be a surname initial ("Marco T.")."""
     from offrecord.redact.wordlists import CALENDAR, FUNCTION_WORDS, is_common
 
     gap = text[toks[a].end() : toks[b].start()]
     if len(gap) > 2 or gap.strip(" -") != "":
         return False
     w = toks[k].group()
+    if initial and SURNAME_INITIAL.fullmatch(w):
+        return True
     lw = w.lower().rstrip(".")
     if not w[:1].isupper() or w.isupper() or lw in FUNCTION_WORDS or lw in CALENDAR:
         return False
@@ -208,8 +214,12 @@ def complete_runs(spans: list[Span], texts: dict[FieldId, str]) -> list[Span]:
             a, b = i, j
             while a > 0 and i - a < 3 and _run_link(text, toks, a - 1, a, a - 1):
                 a -= 1
-            while b + 1 < len(toks) and b - j < 3 and _run_link(text, toks, b, b + 1, b + 1):
+            person = s.category in ("PERSON", "NAME")
+            while b + 1 < len(toks) and b - j < 3 and _run_link(text, toks, b, b + 1, b + 1,
+                                                                 initial=person):  # fmt: skip
                 b += 1
+                if SURNAME_INITIAL.fullmatch(toks[b].group()):
+                    break  # nothing joins after an initial
             if a < i or b > j:
                 out.append(Span(fid, toks[a].start(), toks[b].end(), s.category, "people.run",
                                 0.5, None, "run:completed"))  # fmt: skip
@@ -251,11 +261,11 @@ def _propagate_rule_names(spans: list[Span], texts: dict[FieldId, str]) -> list[
     field with no capital letters (speech-to-text output). A single-word guess that is also an
     ordinary word ("Grant", "Lane") spreads only to capitalised mentions in mixed-case text, so
     one guess never hides "grant" or "lane" in their everyday sense."""
-    from offrecord.redact.detectors.people import FUNCTION_NAMES, TITLE_WORDS
+    from offrecord.redact.detectors.people import DETERMINERS, FUNCTION_NAMES, TITLE_WORDS
     from offrecord.redact.wordlists import CALENDAR, FUNCTION_WORDS, is_common
 
     sources = ("person:intro", "person:cue", "person:title", "person:name-bigram",
-               "person:capitalised-name", "person:context")  # fmt: skip
+               "person:capitalised-name", "person:context", "person:relation")  # fmt: skip
     wide: set[str] = set()  # spread to every mention in lower-case fields too
     narrow: set[str] = set()  # spread to capitalised mentions in mixed-case fields only
     titled: set[str] = set()  # function-word names ("Will", "May"): never at a sentence start
@@ -269,7 +279,7 @@ def _propagate_rule_names(spans: list[Span], texts: dict[FieldId, str]) -> list[
         names = [t for t in toks if t.casefold() not in TITLE_WORDS]
         strong = (
             s.detector in ("people.speaker", "denylist")
-            or reason == "person:intro"
+            or reason in ("person:intro", "person:relation")
             or len(names) >= 2
         )
         for tok in names:
@@ -300,6 +310,9 @@ def _propagate_rule_names(spans: list[Span], texts: dict[FieldId, str]) -> list[
                 ok = mixed and capital and not w.isupper() and not sentence_start
             elif w.casefold() in wide:
                 ok = lower_field or capital
+                if ok and not capital and is_common(w.casefold()):
+                    prev = text[max(0, m.start() - 12) : m.start()].split()
+                    ok = not (prev and prev[-1].lower() in DETERMINERS)  # "the grant money"
             else:
                 ok = mixed and capital and not w.isupper()
             if ok:

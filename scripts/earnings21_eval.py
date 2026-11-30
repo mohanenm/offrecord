@@ -4,8 +4,13 @@ printed; only aggregate numbers come out. The data is not part of this repositor
 
 Get the data (development machine only; offrecord itself never downloads it):
 
-    git clone --depth 1 https://github.com/revdotcom/speech-datasets /tmp/speech-datasets
-    # DIR = /tmp/speech-datasets/earnings21/output, which holds nlp/ and tags/
+    git clone --depth 1 --filter=blob:none --sparse \
+        https://github.com/revdotcom/speech-datasets /tmp/speech-datasets
+    cd /tmp/speech-datasets
+    git sparse-checkout set earnings21/transcripts/nlp_references earnings21/transcripts/wer_tags
+    mkdir /tmp/e21 && ln -s "$PWD/earnings21/transcripts/nlp_references" /tmp/e21/nlp \
+        && ln -s "$PWD/earnings21/transcripts/wer_tags" /tmp/e21/tags
+    # DIR = /tmp/e21, which holds nlp/ and tags/
 
 usage: python scripts/earnings21_eval.py DIR [tier0|tier1|tier2]
 
