@@ -513,6 +513,88 @@ p { margin: 0 0 var(--s2); }
   max-width: var(--measure);
 }
 
+/* ---------- Exhibit C: try it ---------- */
+
+.try { margin-top: var(--s4); }
+.try[hidden] { display: none; }
+.try-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5); }
+.try-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: var(--t-1);
+  line-height: 24px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 var(--s1);
+}
+/* both sides are ruled transcript paper: one rule under every 28 px line */
+.try textarea, .try-out {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 var(--s1);
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 28px;
+  color: var(--ink);
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0 27px, var(--rule) 27px 28px);
+  background-attachment: local;
+}
+.try textarea { resize: vertical; min-height: 337px; }
+.try-out { min-height: 337px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.try textarea:focus-visible, .try-out:focus-visible { outline-offset: 4px; }
+.try-opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin: var(--s3) 0 var(--s2);
+  font-family: var(--mono);
+  font-size: var(--t-1);
+}
+.try select {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 4px var(--s1);
+  margin-left: var(--s1);
+}
+.try .check input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0 var(--s1) 0 0; vertical-align: -3px; }
+.try-deny summary { font-family: var(--mono); font-size: var(--t-1); line-height: 24px; cursor: pointer; }
+.try-deny textarea { margin-top: var(--s1); min-height: 85px; max-width: 32em; }
+.try-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s3); }
+.go {
+  font: 700 var(--t-2)/1 var(--mono);
+  color: var(--paper);
+  background: var(--ink);
+  border: 0;
+  border-radius: var(--radius);
+  padding: var(--s2) var(--s4);
+  cursor: pointer;
+}
+.go:hover { background: #2a2e3a; }
+.go:disabled { opacity: 0.6; cursor: progress; }
+#try-status { font-family: var(--mono); font-size: var(--t-1); color: var(--ink-2); }
+.try-log {
+  margin: var(--s2) 0 0;
+  max-width: 100ch;
+  font-size: var(--t-1);
+  line-height: 22px;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.try-log:empty { display: none; }
+.try-log.bad { color: var(--red); }
+
 /* ---------- round trip ---------- */
 
 .steps { list-style: none; margin: var(--s4) 0 0; padding: 0; }
@@ -663,6 +745,8 @@ td.na { color: var(--ink-3); }
   .anatomy > li::before { line-height: 28px; }
   .anatomy .note { font-size: 16px; line-height: 25px; }
   .ledger { grid-template-columns: 1fr; gap: var(--s4); }
+  .try-grid { grid-template-columns: 1fr; gap: var(--s3); }
+  .try textarea, .try-out { min-height: 253px; }
   .exchange pre { font-size: 16px; line-height: 27px; }
   table { font-size: 16px; }
   .part { padding-top: var(--s6); }

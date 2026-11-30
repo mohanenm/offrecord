@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#eceef0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://mohanenm.github.io/offrecord/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,6 +26,7 @@
 <meta property="og:image:alt" content="A transcript line with the personal details covered by black bars, under the words: take the PII out of a transcript before an LLM reads it.">
 <meta name="twitter:card" content="summary_large_image">
 <script src="site.js" defer></script>
+<script src="demo.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -35,6 +36,7 @@
   <nav aria-label="Sections">
     <ul>
       <li class="wide"><a href="#exhibit-a">The call</a></li>
+      <li><a href="#try">Try it</a></li>
       <li class="wide"><a href="#round-trip">Round trip</a></li>
       <li><a href="#misses">Misses</a></li>
       <li><a href="#numbers">Numbers</a></li>
@@ -132,6 +134,44 @@
 </section>
 
 <div class="sheet">
+
+<section class="part" id="try" aria-labelledby="try-h">
+  <p class="kicker">Exhibit C</p>
+  <h2 class="n" id="try-h">Try it in this page.</h2>
+  <p class="lede n">The same Tier&nbsp;0 code, running in this tab as WebAssembly. Your text isn&rsquo;t sent anywhere: this page is only allowed to load its own files. Use invented text here; for real transcripts, use the command line.</p>
+  <noscript><p class="n">This needs JavaScript. Without it, install the command line tool and run <code>offrecord redact</code>.</p></noscript>
+  <form class="try" id="try-form" hidden>
+    <div class="try-grid">
+      <div>
+        <label class="try-label" for="try-in">Transcript</label>
+        <textarea id="try-in" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false">Priya Okonkwo: Thanks for jumping on. Is Tomasz with us?
+Tomasz Wierzbicki: I'm here, dialling in from the Duluth office.
+Priya Okonkwo: Great. So the Halvorsen renewal is due on March 14, 2027, at $42,000 a year.
+Tomasz Wierzbicki: Mm-hmm.
+Priya Okonkwo: Can you send the draft to tomasz.w@example.com?
+Tomasz Wierzbicki: Will do. Or call me on 415 555 0142 if it's urgent.
+Priya Okonkwo: One more thing. Dana is out next week, she's having knee surgery.
+Tomasz Wierzbicki: Understood. I'll copy Marcus Feld instead.</textarea>
+      </div>
+      <div>
+        <p class="try-label" id="try-out-l">What the LLM would get</p>
+        <pre class="try-out" id="try-out" aria-labelledby="try-out-l" aria-live="polite" tabindex="0"></pre>
+      </div>
+    </div>
+    <div class="try-opts">
+      <label>Compression <select id="try-compress"><option value="light" selected>light (default)</option><option value="none">none</option><option value="medium">medium</option></select></label>
+      <label>Output <select id="try-format"><option value="compact" selected>compact (default)</option><option value="original">original</option></select></label>
+      <label class="check"><input type="checkbox" id="try-conf"> Redact business context too</label>
+    </div>
+    <details class="try-deny">
+      <summary>Names to always redact (a deny-list)</summary>
+      <textarea id="try-names" rows="3" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="One name per line" aria-label="Names to always redact, one per line"></textarea>
+    </details>
+    <div class="try-go"><button type="submit" class="go">Redact</button><span id="try-status" role="status"></span></div>
+    <pre class="try-log" id="try-log"></pre>
+  </form>
+  <p class="n fine">Loads about 15&nbsp;MB the first time you press Redact, and nothing before. <a href="#privacy">How private is this?</a></p>
+</section>
 
 <section class="part" id="round-trip" aria-labelledby="round-trip-h">
   <p class="kicker">Procedure</p>
@@ -292,6 +332,7 @@
     <li class="n">The mapping back to the originals is written only encrypted, with a key file or a passphrase (never a command-line argument), to a private store away from the output.</li>
     <li class="n">Files it writes are owner-only and never overwritten without <code>--force</code>. Windows isn&rsquo;t supported, because it relies on POSIX file permissions.</li>
     <li class="n"><code>--no-mapping</code> runs are one-way: nothing can bring the originals back.</li>
+    <li class="n">The <a href="#try">Try it</a> box runs in your browser and keeps nothing once you close the tab; the page&rsquo;s security policy lets it load only this site&rsquo;s own files. But a web page is only as trustworthy as the copy you are served that day, and browser extensions can read what you paste. Use invented text there and the installed tool for anything real.</li>
   </ul>
 </section>
 
