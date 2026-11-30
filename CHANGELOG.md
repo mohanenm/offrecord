@@ -122,6 +122,8 @@ All notable changes. Format based on Keep a Changelog. Versions are unreleased u
   Area"), a few city abbreviations ("SF", "NYC"), lower-case street names after a location
   word ("off sunrise boulevard") and unit letters ("unit B"). A name that is an ordinary word
   is no longer repeated into lower-case text right after a determiner ("the grant money").
+- Tier 1 no longer redacts what BERT-NER labels MISC (events, nationalities, products): it was
+  wrong more often than right and hit must-not-redact items.
 
 ### Fixed
 - A dictated email that starts with a speaker's name ("tomasz dot w at example dot com") is

@@ -123,6 +123,29 @@ def test_ner_detector_adds_spans_and_skips_pronouns(monkeypatch):
     assert not any(g == "I" for g, _ in got)
 
 
+class FakeTokenNer:
+    """A token-classification model: no ``max_width``, CoNLL labels."""
+
+    def predict(self, text, labels=None, threshold=0.5):
+        out = []
+        for word, label in (("Mark Brown", "PER"), ("Olympics", "MISC")):
+            i = text.find(word)
+            if i >= 0:
+                out.append(Entity(i, i + len(word), label, 0.9))
+        return out
+
+
+def test_token_ner_misc_is_ignored(monkeypatch):
+    monkeypatch.setattr(ner_mod, "load_model", lambda name, threads=1: FakeTokenNer())
+    monkeypatch.setattr(ner_mod, "load_embedder", lambda threads=1: None)
+    d = doc("Orla: Mark Brown watched the Olympics.\nOrla: ok\n")
+    spans = detect_document(d, from_mapping({"models": {"tier": 1, "ner": ["bert-base-ner"]}}))
+    t = d.turns[0].text
+    found = {t[s.start : s.end] for s in spans if s.detector.startswith("ner.")}
+    assert "Mark Brown" in found
+    assert "Olympics" not in found
+
+
 class SaleEmbedder:
     """Seeds and sentences mentioning a sale point the same way; everything else is orthogonal."""
 
