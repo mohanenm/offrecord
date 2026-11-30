@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>offrecord: take the names out of a transcript before an LLM reads it</title>
+<title>offrecord: take the PII out of a transcript before an LLM reads it</title>
 <meta name="description" content="An offline command-line tool that swaps the people, places and numbers in meeting and call transcripts for placeholders, then puts them back in the LLM’s answer.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#eceef0">
@@ -18,12 +18,12 @@
 <noscript><link rel="stylesheet" href="nojs.css"></noscript>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mohanenm.github.io/offrecord/">
-<meta property="og:title" content="offrecord: take the names out of a transcript before an LLM reads it">
+<meta property="og:title" content="offrecord: take the PII out of a transcript before an LLM reads it">
 <meta property="og:description" content="Offline. Swaps people, places and numbers for placeholders on your machine, then puts them back in the answer.">
 <meta property="og:image" content="https://mohanenm.github.io/offrecord/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A transcript line with the names covered by black bars, under the words: take the names out of a transcript before an LLM reads it.">
+<meta property="og:image:alt" content="A transcript line with the personal details covered by black bars, under the words: take the PII out of a transcript before an LLM reads it.">
 <meta name="twitter:card" content="summary_large_image">
 <script src="site.js" defer></script>
 </head>
@@ -47,7 +47,7 @@
 
 <section class="sheet opening" aria-labelledby="top-h">
   <p class="docket">offrecord 0.0.1 &middot; command line &middot; offline at run time &middot; Apache-2.0</p>
-  <h1 id="top-h">Take the names out of a transcript before an LLM reads it.</h1>
+  <h1 id="top-h">Take the PII out of a transcript before an LLM reads it.</h1>
   <p class="subhead">offrecord swaps people, places and numbers for placeholders on your own machine, then puts them back in the answer.</p>
   <div class="cmd"><pre><code>pipx install "git+https://github.com/mohanenm/offrecord"</code></pre></div>
   <p class="fine">macOS and Linux, Python 3.10 or later. Not on PyPI yet. Then <code>offrecord doctor</code> checks your machine.</p>
