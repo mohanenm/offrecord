@@ -281,3 +281,35 @@ def test_surname_initials_and_relationship_names(text, secret, kept):
         assert kept in out
     else:
         assert secret not in out
+
+
+@pytest.mark.parametrize(
+    ("text", "secret"),
+    [
+        ("Dana Wren: We drove I-10 through the Panhandle.\nLee Hart: ok\n", "Panhandle"),
+        ("Dana Wren: Then US-1 down to the Keys.\nLee Hart: ok\n", "US-1"),
+        ("Dana Wren: She moved to the Bay Area last year.\nLee Hart: ok\n", "Bay Area"),
+        ("Dana Wren: We flew into SF on Monday.\nLee Hart: ok\n", "SF"),
+        ("Dana Wren: Take the 405 north.\nLee Hart: ok\n", "405"),
+        ("Dana Wren: It's the second floor, unit B.\nLee Hart: ok\n", "unit B"),
+        ("speaker 1: straight down i ninety then\nspeaker 2: ok\n", "i ninety"),
+        ("speaker 1: it's off sunrise boulevard\nspeaker 2: ok\n", "sunrise boulevard"),
+    ],
+)
+def test_places_without_a_gazetteer(text, secret):
+    assert secret not in body(run(text)[0])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dana Wren: The Valley team is fine.\nLee Hart: ok\n",
+        "Dana Wren: Sell the units and the suites.\nLee Hart: ok\n",
+        "Dana Wren: Driver four is on route four today.\nLee Hart: ok\n",
+        "Dana Wren: The 5 percent margin is fine.\nLee Hart: ok\n",
+        "speaker 1: take the back road past the main road\nspeaker 2: ok\n",
+    ],
+)
+def test_place_rules_leave_ordinary_phrases(text):
+    out = body(run(text)[0])
+    assert "<L" not in out
