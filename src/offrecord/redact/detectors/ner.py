@@ -30,7 +30,8 @@ GLINER_LABELS = {
     "street address": "LOCATION",
     "project codename": "CODENAME",
 }
-TOKEN_LABELS = {"PER": "PERSON", "ORG": "ORG", "LOC": "LOCATION", "MISC": "NAME"}
+# BERT's MISC (events, nationalities, products, anything else) is wrong more often than right.
+TOKEN_LABELS = {"PER": "PERSON", "ORG": "ORG", "LOC": "LOCATION"}
 WORD_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?")
 CUE_RE = re.compile(
     r"(?i)\b(?:named|called|mr|mrs|ms|dr|client|customer|vendor|partner|company|team|project|"
