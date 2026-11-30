@@ -1,7 +1,7 @@
 # offrecord
 
 Remove personal data from meeting and call transcripts before they reach an LLM, then restore
-the originals in the LLM's answer. Fully offline, on modest hardware.
+the originals in the LLM's answer. Offline at run time, on modest hardware.
 
 > offrecord reduces what you need to check before pasting a transcript into an LLM. It does
 > not remove the need to check. On the first sealed set (80 synthetic transcripts written
