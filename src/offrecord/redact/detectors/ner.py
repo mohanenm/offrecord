@@ -30,6 +30,9 @@ GLINER_LABELS = {
     "street address": "LOCATION",
     "project codename": "CODENAME",
 }
+# A second GLiNER pass with only these labels: decoding is greedy across labels, so a
+# higher-scoring "organization" or "product" span can otherwise hide an overlapping person.
+GLINER_PII_LABELS = ("person", "location", "street address")
 # BERT's MISC (events, nationalities, products, anything else) is wrong more often than right.
 TOKEN_LABELS = {"PER": "PERSON", "ORG": "ORG", "LOC": "LOCATION"}
 WORD_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?")
@@ -183,27 +186,39 @@ class NerDetector:
     def _field(self, f: Field) -> Iterator[Span]:
         text = f.orig
         yield from self._topics(f, text)
+        prev_start = None
         for m in SENTENCE_RE.finditer(text):
             sent = m.group()
             if not sent.strip():
                 continue
+            here = m.start()
+            ctx_start = here if prev_start is None else prev_start
+            prev_start = here
             if not gate(sent):
                 self.skipped += 1
                 continue
             self.gated += 1
             for name, model in self.models:
                 is_gliner = hasattr(model, "max_width")
-                labels = list(GLINER_LABELS) if is_gliner else None
-                for e in model.predict(sent, labels, self.threshold):
-                    surface = sent[e.start : e.end]
+                if is_gliner:
+                    # GLiNER reads the previous sentence of the turn as context; only hits
+                    # that start in this sentence are kept (the previous one had its own run).
+                    a, chunk = ctx_start, text[ctx_start : m.end()]
+                    hits = [e for labels in (list(GLINER_LABELS), list(GLINER_PII_LABELS))
+                            for e in model.predict(chunk, labels, self.threshold)
+                            if a + e.start >= here]  # fmt: skip
+                else:
+                    a, chunk = here, sent
+                    hits = model.predict(sent, None, self.threshold)
+                for e in hits:
+                    surface = chunk[e.start : e.end]
                     if surface.strip().lower() in FUNCTION_WORDS or len(surface.strip()) < 2:
                         continue
                     cat = GLINER_LABELS.get(e.label) if is_gliner else TOKEN_LABELS.get(e.label)
                     if cat is None:
                         continue
-                    s, t = m.start() + e.start, m.start() + e.end
-                    yield Span(f.id, s, t, cat, f"ner.{name}", round(min(0.9, e.score), 2), None,
-                               f"ner:{name}")  # fmt: skip
+                    yield Span(f.id, a + e.start, a + e.end, cat, f"ner.{name}",
+                               round(min(0.9, e.score), 2), None, f"ner:{name}")  # fmt: skip
 
     def _topics(self, f: Field, text: str) -> Iterator[Span]:
         if self.embedder is None:

@@ -124,6 +124,11 @@ All notable changes. Format based on Keep a Changelog. Versions are unreleased u
   is no longer repeated into lower-case text right after a determiner ("the grant money").
 - Tier 1 no longer redacts what BERT-NER labels MISC (events, nationalities, products): it was
   wrong more often than right and hit must-not-redact items.
+- Tier 1's GLiNER reads each sentence together with the one before it in the same turn, and
+  runs a second pass with only the person, place and address labels, so a higher-scoring
+  organisation or product guess no longer hides a name. Tier 1 PII recall on `validation2`
+  rises from 96.3% to 96.8% and precision falls from 69.4% to 67.7%; Tier 1 takes about 35%
+  longer.
 
 ### Fixed
 - A dictated email that starts with a speaker's name ("tomasz dot w at example dot com") is
