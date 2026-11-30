@@ -252,3 +252,32 @@ def test_short_json_value_with_given_name():
     data = {"attendee": "Mark", "segments": [{"text": "hi"}]}
     red, _ = run(json.dumps(data), fmt="json")
     assert "Mark" not in json.dumps(dict(red.metadata))
+
+
+@pytest.mark.parametrize(
+    ("text", "secret", "kept"),
+    [
+        ("Dana Wren: Ask Priya K.: she knows.\nLee Hart: ok\n", "K.", None),
+        ("Dana Wren: Marco T. had the numbers.\nLee Hart: ok\n", "T.", None),
+        # a relationship word makes an ordinary word a name, and it spreads in lower case...
+        (
+            "speaker 1: my brother grant is moving in\nspeaker 2: i will add grant now\n",
+            "add grant",
+            None,
+        ),
+        ("SPEAKER 1: HIS WIFE AMBER CALLED\nSPEAKER 2: OK\n", "AMBER", None),
+        # ...but not after a determiner, and not to a function word
+        (
+            "speaker 1: my brother grant is moving in\nspeaker 2: the grant money came\n",
+            "grant",
+            "the grant money",
+        ),
+        ("speaker 1: my brother will call you\nspeaker 2: ok\n", "brother will", "will call"),
+    ],
+)
+def test_surname_initials_and_relationship_names(text, secret, kept):
+    out = body(run(text)[0])
+    if kept:
+        assert kept in out
+    else:
+        assert secret not in out

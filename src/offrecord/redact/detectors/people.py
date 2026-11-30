@@ -35,6 +35,15 @@ CUES = re.compile(
     r"congratulations|manager|boss|colleague|contact|rep|assistant|lead|head)\.?\s+"
     r"(?P<name>[^\W\d_]+(?:\s+[^\W\d_]+)?)"
 )
+# "my brother grant", "his wife AMBER": after a relationship word, a known given name is a name
+# even when it is also an ordinary word.
+RELATION_CUE = re.compile(
+    r"(?i)\b(?:my|his|her|their|our|your)\s+(?:room-?mate|flatmate|brother|sister|wife|husband|"
+    r"son|daughter|mom|mum|mother|dad|father|partner|friend|neighbou?r|cousin|nephew|niece|aunt|"
+    r"uncle|grandson|granddaughter|grandma|grandpa|grandmother|grandfather|boss|colleague|"
+    r"co-?worker|boyfriend|girlfriend|fiancee?|stepson|stepdaughter|stepmom|stepmum|stepdad)"
+    r"\s+(?P<name>[^\W\d_]+)\b"
+)
 STRONG_CUES = re.compile(
     r"(?i)^(?:my\s+name\s+is|name's|speaking\s+with|mr|mrs|ms|miss|mx|dr|prof|dear|named|called)"
 )
@@ -343,6 +352,11 @@ class PeopleDetector:
             )
 
     def _cues(self, f: Field, text: str) -> Iterator[Span]:
+        for m in RELATION_CUE.finditer(text):
+            lw = m.group("name").lower()
+            if lw in self.proper and lw not in FUNCTION_WORDS and len(lw) >= 2:
+                yield Span(f.id, m.start("name"), m.end("name"), "PERSON", "people.cue", 0.6,
+                           None, "person:relation", view="norm")  # fmt: skip
         for m in CUES.finditer(text):
             words = m.group("name").split()
             strong = bool(STRONG_CUES.match(m.group()))
