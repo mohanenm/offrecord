@@ -1,0 +1,3 @@
+/* Without JavaScript, Exhibit A shows the tool's output straight away. */
+.tx[data-view] .t-in { opacity: 0; }
+.tx[data-view] .t-out { opacity: 1; }

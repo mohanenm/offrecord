@@ -1,6 +1,6 @@
 name: pages
 
-# Publishes site/ (a static, self-contained page) to GitHub Pages.
+# Publishes site/ (static files, no build step) to GitHub Pages.
 # Needs Settings -> Pages -> Source: "GitHub Actions".
 # Upload and deploy are separate jobs: the deploy job starts only after the artifact upload has
 # fully completed.
