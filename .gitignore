@@ -47,3 +47,6 @@ OPEN_QUESTIONS.md
 CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
+
+# Built by scripts/build_site_demo.py (locally and in the Pages workflow), never committed
+site/py/offrecord.zip

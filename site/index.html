@@ -3,417 +3,353 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>offrecord &mdash; offline transcript redaction</title>
-<meta name="description" content="offrecord removes personal data from meeting and call transcripts before they reach an LLM, and restores the answer. Fully offline, reversible, runs on modest hardware.">
-<meta name="color-scheme" content="light dark">
+<title>offrecord: take the PII out of a transcript before an LLM reads it</title>
+<meta name="description" content="An offline command-line tool that swaps the people, places and numbers in meeting and call transcripts for placeholders, then puts them back in the LLM’s answer.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#eceef0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f6e5a'/%3E%3Crect x='7' y='10' width='18' height='4' rx='1' fill='%23fff'/%3E%3Crect x='7' y='18' width='11' height='4' rx='1' fill='%23fff'/%3E%3C/svg%3E">
-<style>
-:root {
-  --bg: #fbfbf9;
-  --surface: #ffffff;
-  --code-bg: #f2f3f0;
-  --text: #1b1d1f;
-  --muted: #565c63;
-  --border: #dfe1dc;
-  --accent: #0f6e5a;
-  --accent-text: #ffffff;
-  --accent-soft: #e2f2ed;
-  --hit: #fbe3dd;
-  --hit-text: #7a2414;
-  --warn-bg: #fff6e0;
-  --warn-border: #e2b54a;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111315;
-    --surface: #171a1d;
-    --code-bg: #1c2024;
-    --text: #e7e9eb;
-    --muted: #a3aab2;
-    --border: #2c3136;
-    --accent: #52d1b2;
-    --accent-text: #08201a;
-    --accent-soft: #143a31;
-    --hit: #3d2420;
-    --hit-text: #ffc2b4;
-    --warn-bg: #2b2414;
-    --warn-border: #a17a24;
-  }
-}
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 16px/1.6 var(--sans);
-}
-a { color: var(--accent); text-underline-offset: 2px; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.wrap { max-width: 64rem; margin: 0 auto; padding: 0 1rem; }
-.skip, .sr-only { position: absolute; left: -9999px; }
-.skip:focus { left: 1rem; top: 1rem; background: var(--surface); padding: .5rem .75rem; z-index: 10; }
-
-header.top { border-bottom: 1px solid var(--border); }
-header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .9rem; padding-bottom: .9rem; flex-wrap: wrap; }
-.brand svg { color: var(--accent); }
-.brand { display: flex; align-items: center; gap: .55rem; font: 600 1.05rem var(--mono); color: var(--text); text-decoration: none; }
-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .92rem; }
-nav a { color: var(--muted); text-decoration: none; }
-nav a:hover { color: var(--accent); }
-
-.hero { padding: 4rem 0 3rem; }
-.hero h1 { font: 700 clamp(2.2rem, 6vw, 3.4rem)/1.1 var(--mono); margin: 0 0 1rem; letter-spacing: -.02em; }
-.hero .pitch { font-size: clamp(1.15rem, 2.6vw, 1.45rem); margin: 0 0 1.75rem; max-width: 40rem; }
-.points { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
-.points li { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; }
-.points strong { display: block; margin-bottom: .2rem; }
-.points span { color: var(--muted); font-size: .95rem; }
-.cta { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
-.btn { display: inline-flex; align-items: center; gap: .5rem; background: var(--accent); color: var(--accent-text); text-decoration: none; font-weight: 600; padding: .65rem 1.1rem; border-radius: 8px; }
-.btn:hover { filter: brightness(1.08); }
-.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
-.status { margin-top: 1.5rem; font-size: .92rem; color: var(--muted); }
-
-section { padding: 3rem 0; border-top: 1px solid var(--border); }
-h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .5rem; }
-h3 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
-.lead { color: var(--muted); margin: 0 0 1.5rem; max-width: 46rem; }
-p { max-width: 46rem; }
-
-code, pre, kbd { font-family: var(--mono); font-size: .9em; }
-:not(pre) > code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
-pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; overflow-x: auto; line-height: 1.55; margin: 0; }
-.cmd { position: relative; margin: 0 0 1rem; }
-.cmd pre { padding-right: 4.5rem; }
-.cmd .c { color: var(--muted); }
-.copy { position: absolute; top: .55rem; right: .55rem; font: 500 .78rem var(--sans); color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: .25rem .55rem; cursor: pointer; }
-.copy:hover { color: var(--accent); border-color: var(--accent); }
-
-.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.compare figure { margin: 0; min-width: 0; }
-.compare figcaption { font: 600 .82rem var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: .45rem; }
-.compare pre { white-space: pre-wrap; word-break: break-word; font-size: .84rem; }
-.hit { background: var(--hit); color: var(--hit-text); border-radius: 3px; padding: 0 .15em; }
-.flag { text-decoration: underline dotted; text-underline-offset: .2em; }
-.ph { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 .15em; font-weight: 600; }
-.gap { color: var(--muted); }
-.note { font-size: .92rem; color: var(--muted); margin-top: 1.25rem; }
-
-.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; counter-reset: s; }
-.steps li { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; counter-increment: s; }
-.steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--accent-text); font: 700 .85rem var(--mono); margin-bottom: .5rem; }
-.steps li:not(:last-child)::after { content: "\2192"; position: absolute; right: -.85rem; top: 1.15rem; color: var(--muted); font-size: 1.1rem; }
-.steps h3 { margin: 0 0 .35rem; font: 600 1rem var(--mono); }
-.steps p { margin: 0; color: var(--muted); font-size: .93rem; }
-
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-table { width: 100%; border-collapse: collapse; font-size: .94rem; }
-th, td { text-align: left; padding: .65rem .9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-tr:last-child td { border-bottom: 0; }
-thead th { font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--code-bg); }
-td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
-tbody th { font-weight: 600; }
-.dim td, .dim th { color: var(--muted); }
-
-.callout { background: var(--warn-bg); border: 1px solid var(--warn-border); border-left-width: 4px; border-radius: 8px; padding: .9rem 1.1rem; margin: 1.5rem 0 0; max-width: 46rem; }
-.callout p { margin: 0; }
-.callout.top { margin: 0 0 1.5rem; }
-
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-ul.ticks { list-style: none; padding: 0; margin: 0; }
-ul.ticks li { position: relative; padding-left: 1.6rem; margin-bottom: .7rem; }
-ul.ticks li::before { content: "\2713"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
-ul.plain { padding-left: 1.2rem; margin: 0; }
-ul.plain li { margin-bottom: .6rem; }
-
-footer { border-top: 1px solid var(--border); padding: 2rem 0 3rem; color: var(--muted); font-size: .92rem; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; }
-footer p { margin: 0; }
-
-@media (max-width: 52rem) {
-  .steps { grid-template-columns: 1fr 1fr; }
-  .steps li:nth-child(2)::after { content: none; }
-}
-@media (max-width: 40rem) {
-  .compare, .grid2 { grid-template-columns: 1fr; }
-  .steps { grid-template-columns: 1fr; }
-  .steps li:not(:last-child)::after { content: "\2193"; right: auto; left: 1.6rem; top: auto; bottom: -1.05rem; }
-  .hero { padding: 2.5rem 0 2rem; }
-  nav ul { gap: .25rem .8rem; }
-}
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://mohanenm.github.io/offrecord/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/courier-prime-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-serif-4-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<noscript><link rel="stylesheet" href="nojs.css"></noscript>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mohanenm.github.io/offrecord/">
+<meta property="og:title" content="offrecord: take the PII out of a transcript before an LLM reads it">
+<meta property="og:description" content="Offline. Swaps people, places and numbers for placeholders on your machine, then puts them back in the answer.">
+<meta property="og:image" content="https://mohanenm.github.io/offrecord/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A transcript line with the personal details covered by black bars, under the words: take the PII out of a transcript before an LLM reads it.">
+<meta name="twitter:card" content="summary_large_image">
+<script src="site.js" defer></script>
+<script src="demo.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="offrecord, back to top">
-      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <rect width="32" height="32" rx="7" fill="currentColor" opacity=".15"/>
-        <rect x="7" y="10" width="18" height="4" rx="1" fill="currentColor"/>
-        <rect x="7" y="18" width="11" height="4" rx="1" fill="currentColor"/>
-      </svg>
-      offrecord
-    </a>
-    <nav aria-label="Sections">
-      <ul>
-        <li><a href="#example">Example</a></li>
-        <li><a href="#how">How it works</a></li>
-        <li><a href="#install">Install</a></li>
-        <li><a href="#tiers">Tiers</a></li>
-        <li><a href="#accuracy">Accuracy</a></li>
-        <li><a href="#privacy">Privacy</a></li>
-        <li><a href="#limitations">Limitations</a></li>
-        <li><a href="https://github.com/mohanenm/offrecord">GitHub</a></li>
-      </ul>
-    </nav>
-  </div>
+<header class="masthead">
+  <a class="wordmark" href="./" aria-label="offrecord, home">offrecord<span aria-hidden="true"></span></a>
+  <nav aria-label="Sections">
+    <ul>
+      <li class="wide"><a href="#exhibit-a">The call</a></li>
+      <li><a href="#try">Try it</a></li>
+      <li class="wide"><a href="#round-trip">Round trip</a></li>
+      <li><a href="#misses">Misses</a></li>
+      <li><a href="#numbers">Numbers</a></li>
+      <li><a href="https://github.com/mohanenm/offrecord">GitHub</a></li>
+    </ul>
+  </nav>
 </header>
 
 <main id="main">
-  <div class="wrap hero" id="top">
-    <h1>offrecord</h1>
-    <p class="pitch">Remove personal data from meeting transcripts before they reach an LLM. Fully offline.</p>
-    <ul class="points">
-      <li><strong>Offline</strong><span>No telemetry, no update checks, no downloads at run time. Every command except <code>setup</code> blocks network access.</span></li>
-      <li><strong>Reversible</strong><span>Placeholders like <code>&lt;P417&gt;</code> map back to the originals through an encrypted mapping, so you can restore an LLM&rsquo;s answer on your machine.</span></li>
-      <li><strong>Modest hardware</strong><span>The rules-only tier needs Python 3.10+ and 2&nbsp;GB of RAM: Raspberry Pi 4 class. No GPU, no models required.</span></li>
-    </ul>
-    <div class="cta">
-      <a class="btn" href="https://github.com/mohanenm/offrecord">
-        <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        View on GitHub
-      </a>
-      <a class="btn ghost" href="#install">Quick start</a>
-    </div>
-    <p class="status">offrecord reduces what you need to check before pasting a transcript into an LLM. It does not remove the need to check. Apache-2.0; not yet on PyPI. Read the <a href="#accuracy">numbers</a> and <a href="#limitations">limitations</a> before relying on it.</p>
+
+<section class="sheet opening" aria-labelledby="top-h">
+  <p class="docket">offrecord 0.0.1 &middot; command line &middot; offline at run time &middot; Apache-2.0</p>
+  <h1 id="top-h">Take the PII out of a transcript before an LLM reads it.</h1>
+  <p class="subhead">offrecord swaps people, places and numbers for placeholders on your own machine, then puts them back in the answer.</p>
+  <div class="cmd"><pre><code>pipx install "git+https://github.com/mohanenm/offrecord"</code></pre></div>
+  <p class="fine">macOS and Linux, Python 3.10 or later. Not on PyPI yet. Then <code>offrecord doctor</code> checks your machine.</p>
+</section>
+
+<div class="sheet">
+
+<section class="part" id="exhibit-a" aria-labelledby="exhibit-a-h">
+  <p class="kicker">Exhibit A</p>
+  <h2 class="n" id="exhibit-a-h">A call, before and after.</h2>
+  <p class="lede n">A short call written for this page, with invented people, numbers and places, run through offrecord&nbsp;0.0.1 with no models. Bars land where the tool found something, then its real output takes the input&rsquo;s place.</p>
+
+  <figure class="tx" id="tx" data-view="in">
+    <figcaption class="tx-cap">
+      <code>offrecord redact call.txt --compress none --output-format original</code>
+      <button class="tx-toggle" type="button" hidden>Show the original</button>
+    </figcaption>
+    <ol class="tx-lines">
+      <li class="n"><span class="t-in"></span><span class="t-out meta"># offrecord mapping=or1-5tpc57rghlqbfnasinfzzh3fn4</span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Priya</span> <span class="r">Okonkwo</span>:</span> Thanks for jumping on. Is <span class="r">Tomasz</span> with us?</span><span class="t-out"><span class="who"><span class="ph">&lt;P382&gt;</span>:</span> Thanks for jumping on. Is <span class="ph">&lt;P437&gt;</span> with us?</span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Tomasz</span> <span class="r">Wierzbicki</span>:</span> I&rsquo;m here, <span class="r">dialling</span> in from the <span class="r">Duluth</span> office.</span><span class="t-out"><span class="who"><span class="ph">&lt;P437&gt;</span>:</span> I&rsquo;m here, <span class="ph">&lt;N885&gt;</span> in from the <span class="ph">&lt;P709&gt;</span> office.</span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Priya</span> <span class="r">Okonkwo</span>:</span> Great. So the <span class="r">Halvorsen</span> renewal is due on <span class="r">March</span> <span class="r">14,</span> <span class="r">2027</span>, at <span class="flag">$42,000 a year</span>.</span><span class="t-out"><span class="who"><span class="ph">&lt;P382&gt;</span>:</span> Great. So the <span class="ph">&lt;N802&gt;</span> renewal is due on <span class="ph">&lt;D497&gt;</span>, at <span class="flag">$42,000 a year</span>.</span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Tomasz</span> <span class="r">Wierzbicki</span>:</span> Mm-hmm.</span><span class="t-out"><span class="who"><span class="ph">&lt;P437&gt;</span>:</span> Mm-hmm.</span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Priya</span> <span class="r">Okonkwo</span>:</span> Can you send the draft to <span class="r">tomasz.w@example.com</span>?</span><span class="t-out"><span class="who"><span class="ph">&lt;P382&gt;</span>:</span> Can you send the draft to <span class="ph">&lt;EMAIL803&gt;</span>?</span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Tomasz</span> <span class="r">Wierzbicki</span>:</span> Will do. Or call me on <span class="r">415</span> <span class="r">555</span> <span class="r">0142</span> if it&rsquo;s urgent.</span><span class="t-out"><span class="who"><span class="ph">&lt;P437&gt;</span>:</span> Will do. Or call me on <span class="ph">&lt;PH288&gt;</span> if it&rsquo;s urgent.</span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Priya</span> <span class="r">Okonkwo</span>:</span> One more thing. <span class="r">Dana</span> <span class="r">is</span> <span class="r">out</span> <span class="r">next</span> <span class="r">week,</span> <span class="r">she&rsquo;s</span> <span class="r">having</span> <span class="r">knee</span> <span class="r">surgery.</span></span><span class="t-out"><span class="who"><span class="ph">&lt;P382&gt;</span>:</span> One more thing. <span class="ph">&lt;TOPIC662&gt;</span></span></li>
+      <li class="n"><span class="t-in"><span class="who"><span class="r">Tomasz</span> <span class="r">Wierzbicki</span>:</span> Understood. I&rsquo;ll copy <span class="r">Marcus</span> <span class="r">Feld</span> instead.</span><span class="t-out"><span class="who"><span class="ph">&lt;P437&gt;</span>:</span> Understood. I&rsquo;ll copy <span class="ph">&lt;P551&gt;</span> instead.</span></li>
+    </ol>
+  </figure>
+
+  <div class="readout">
+    <p><strong>Wrong, on the safe side.</strong> &ldquo;dialling&rdquo; was taken for a name and &ldquo;Duluth&rdquo; for a person. With personal data, removing too much is the mistake offrecord prefers.</p>
+    <p><strong>Readable, flagged.</strong> <span class="flag">$42,000 a year</span> is a business figure, so it stays and is flagged for review. <code>protect: confidential</code> removes figures too.</p>
+    <p><strong>What the tool said:</strong> <code>redacted 17 item(s) (11 person, 2 name, 1 date, 1 email, 1 phone, 1 topic)</code>.</p>
   </div>
+</section>
 
-  <section id="example" aria-labelledby="example-h">
-    <div class="wrap">
-      <h2 id="example-h">Before and after</h2>
-      <p class="lead">A real run on the synthetic sample that ships with the repo (every name, company and number is made up). Tier 0, rules only, no models.</p>
-      <div class="cmd"><pre><code>offrecord redact samples/sales-call.txt --no-mapping</code></pre></div>
-      <div class="compare">
-        <figure>
-          <figcaption>Original (excerpt)</figcaption>
-<pre aria-label="Original transcript excerpt"><span class="hit">Wendell Abernathy</span>: Nice. Okay, let's jump in. So the <span class="hit">Vellichor Media</span> renewal is coming up on <span class="hit">March 19, 2027</span>.
-<span class="hit">Wendell Sandoval</span>: Right, and honestly <span class="hit">Vellichor</span> is looking at the numbers pretty hard this year.
-<span class="hit">Wendell Abernathy</span>: Understood. Last year you were at <span class="hit">$100,000 ARR</span>, and usage is up about <span class="hit">16.5%</span>.
-<span class="hit">Wendell Sandoval</span>: Mm-hmm.
-<span class="hit">Wendell Abernathy</span>: We'd like to move you onto <span class="hit">Skyquill</span> for the same seats.
-<span class="gap">[...]</span>
-<span class="hit">Wendell Sandoval</span>: Okay. <span class="hit">Between us, we might be acquired by another group before the renewal closes.</span>
-<span class="hit">Wendell Abernathy</span>: Oh, wow. Okay. That changes the timeline.
-<span class="hit">Wendell Sandoval</span>: Yeah. Send the quote to <span class="hit">bram_trevelyan@mailbox.test</span>, or call me on <span class="hit">973-555-0113</span>.
-<span class="hit">Wendell Abernathy</span>: Got it. And should I copy <span class="hit">Elodie Quigley</span>?
-<span class="hit">Wendell Sandoval</span>: Yes, <span class="hit">Elodie</span> runs finance now.</pre>
-        </figure>
-        <figure>
-          <figcaption>Redacted output (same excerpt)</figcaption>
-<pre aria-label="Redacted output excerpt"># offrecord mapping=none
-# speakers: A=<span class="ph">&lt;P431&gt;</span>, B=<span class="ph">&lt;P254&gt;</span>
-<span class="gap">[...]</span>
-A: Nice. Okay, let's jump in. So the <span class="ph">&lt;O504&gt;</span> renewal is coming up on <span class="ph">&lt;D766&gt;</span>.
-B: Right, and honestly <span class="ph">&lt;N149&gt;</span> is looking at the numbers pretty hard this year.
-A: Understood. Last year you were at <span class="flag">$100,000 ARR</span>, and usage is up about <span class="flag">16.5%</span>. We'd like to move you onto <span class="ph">&lt;N174&gt;</span> for the same seats.
-<span class="gap">[...]</span>
-B: Okay. <span class="flag">Between us, we might be acquired by another group before the renewal closes.</span>
-A: Oh, wow. Okay. That changes the <span class="ph">&lt;N940&gt;</span>.
-B: Yeah. Send the quote to <span class="ph">&lt;EMAIL648&gt;</span>, or call me on <span class="ph">&lt;PH196&gt;</span>.
-A: Got it. And should I copy <span class="ph">&lt;P474&gt;</span>?
-B: Yes, <span class="ph">&lt;N696&gt;</span> runs finance now.</pre>
-        </figure>
+</div>
+
+<section class="slab" id="exhibit-b" aria-labelledby="exhibit-b-h">
+  <div class="slab-in">
+    <p class="kicker">Exhibit B</p>
+    <h2 id="exhibit-b-h">What the LLM receives, line by line.</h2>
+    <p class="lede">The same call, the same mapping, in the default output: <code>offrecord redact call.txt</code>. Everything needed to answer questions about the call is still there. In this run, the people are not.</p>
+
+    <ol class="anatomy">
+      <li>
+        <p class="out"><span class="meta"># offrecord mapping=or1-5tpc57rghlqbfnasinfzzh3fn4</span></p>
+        <p class="note"><strong>The mapping id.</strong> Random for each run. The encrypted mapping that turns placeholders back into the originals is filed under it, and <code>restore</code> refuses a mapping with a different id.</p>
+      </li>
+      <li>
+        <p class="out"><span class="meta"># speakers: A=<span class="ph">&lt;P382&gt;</span>, B=<span class="ph">&lt;P437&gt;</span></span></p>
+        <p class="note"><strong>Speakers become letters.</strong> The legend keeps who said what without saying who they are.</p>
+      </li>
+      <li>
+        <p class="out">A: Thanks for jumping on. Is <span class="ph">&lt;P437&gt;</span> with us?</p>
+        <p class="note"><strong>Same person, same placeholder.</strong> Tomasz is B when he speaks and <code>&lt;P437&gt;</code> when he is mentioned. The letters give the kind of thing; the number is drawn at random, 100 to 999, for each mapping.</p>
+      </li>
+      <li>
+        <p class="out">B: I&rsquo;m here, <span class="ph">&lt;N885&gt;</span> in from the <span class="ph">&lt;P709&gt;</span> office.</p>
+        <p class="note"><strong>Wrong kind, right place.</strong> &ldquo;Duluth&rdquo; went in as a person. Restore puts back exactly what was taken, so the category doesn&rsquo;t matter on the way back.</p>
+      </li>
+      <li>
+        <p class="out">A: Great. So the <span class="ph">&lt;N802&gt;</span> renewal is due on <span class="ph">&lt;D497&gt;</span>, at <span class="flag">$42,000 a year</span>. Can you send the draft to <span class="ph">&lt;EMAIL803&gt;</span>?</p>
+        <p class="note"><strong>Light compression.</strong> B&rsquo;s &ldquo;Mm-hmm&rdquo; is gone and A&rsquo;s two turns are merged: eight turns became six. The default compression only drops fillers, stutters and backchannel turns that don&rsquo;t answer a question, and merges turns by the same speaker.</p>
+      </li>
+      <li>
+        <p class="out">B: Will do. Or call me on <span class="ph">&lt;PH288&gt;</span> if it&rsquo;s urgent.</p>
+        <p class="note"><strong>Numbers however they&rsquo;re said.</strong> &ldquo;415 555 0142&rdquo; is a phone number, and so is &ldquo;four one five five five five oh one four two&rdquo;.</p>
+      </li>
+      <li>
+        <p class="out">A: One more thing. <span class="ph">&lt;TOPIC662&gt;</span></p>
+        <p class="note"><strong>Personal sentences go whole.</strong> A sentence about someone&rsquo;s health, family, legal or job situation becomes one placeholder, name and all.</p>
+      </li>
+      <li>
+        <p class="out">B: Understood. I&rsquo;ll copy <span class="ph">&lt;P551&gt;</span> instead.</p>
+        <p class="note"><strong>Rules only.</strong> Everything on this page ran at Tier&nbsp;0: no model, nothing downloaded. This call took about a tenth of a second on a laptop.</p>
+      </li>
+    </ol>
+    <p class="after">offrecord 0.0.1 at commit <code>9424aa8</code>. Placeholder numbers change on every run; everything else here is the tool&rsquo;s output as printed.</p>
+  </div>
+</section>
+
+<div class="sheet">
+
+<section class="part" id="try" aria-labelledby="try-h">
+  <p class="kicker">Exhibit C</p>
+  <h2 class="n" id="try-h">Try it here.</h2>
+  <p class="lede n">The same Tier&nbsp;0 code, running in this tab as WebAssembly. Your text isn&rsquo;t sent anywhere: this page is only allowed to load its own files. Use invented text here; for real transcripts, use the command line.</p>
+  <noscript><p class="n">This needs JavaScript. Without it, install the command line tool and run <code>offrecord redact</code>.</p></noscript>
+  <form class="try" id="try-form" hidden>
+    <div class="try-grid">
+      <div>
+        <label class="try-label" for="try-in">Transcript</label>
+        <textarea id="try-in" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false">Priya Okonkwo: Thanks for jumping on. Is Tomasz with us?
+Tomasz Wierzbicki: I'm here, dialling in from the Duluth office.
+Priya Okonkwo: Great. So the Halvorsen renewal is due on March 14, 2027, at $42,000 a year.
+Tomasz Wierzbicki: Mm-hmm.
+Priya Okonkwo: Can you send the draft to tomasz.w@example.com?
+Tomasz Wierzbicki: Will do. Or call me on 415 555 0142 if it's urgent.
+Priya Okonkwo: One more thing. Dana is out next week, she's having knee surgery.
+Tomasz Wierzbicki: Understood. I'll copy Marcus Feld instead.</textarea>
       </div>
-      <p class="note">Output from an earlier version, with placeholder numbers redrawn (they are random on every run); current output differs in small ways. On the full 20-turn sample: 32 items of personal data redacted and 12 items of business context left readable but flagged for review (underlined above: figures and the acquisition remark; <code>protect: confidential</code> redacts those too). The default <code>light</code> compression took an estimated 381 &rarr; 326 tokens (14% fewer) by dropping the &ldquo;Mm-hmm&rdquo; backchannel and merging same-speaker turns (20 &rarr; 16). &ldquo;timeline&rdquo; was redacted as a possible name: for personal data, over-redaction is the preferred failure mode.</p>
-    </div>
-  </section>
-
-  <section id="how" aria-labelledby="how-h">
-    <div class="wrap">
-      <h2 id="how-h">How it works</h2>
-      <p class="lead">Every normalised character maps back to the original, so redactions land in the right place.</p>
-      <ol class="steps">
-        <li><h3>normalize</h3><p>Plain text, WebVTT, SRT and Whisper-style JSON become one turn model. Spoken forms become canonical: &ldquo;john at example dot com&rdquo; &rarr; an email, &ldquo;five five five&hellip;&rdquo; &rarr; digits.</p></li>
-        <li><h3>redact</h3><p>Regex + validators (email, phone, card with Luhn, IP, URL, dates&hellip;), your deny-list with fuzzy and phonetic matching, name and place heuristics, and personal topics (health, family, legal). Business context (amounts, percentages, organisations, business topics) is flagged for review, or redacted too with <code>protect: confidential</code>. Optional NER and LLM tiers add redactions and never undo another detector&rsquo;s.</p></li>
-        <li><h3>compress</h3><p><code>light</code> (default) removes fillers, stutters and backchannel turns, but keeps the answer to a question; <code>medium</code> also drops small talk and near-duplicates. Negations, decisions and numbers are never dropped except as part of a near-duplicate turn, and every placeholder keeps at least its last occurrence.</p></li>
-        <li><h3>output</h3><p>Compact text with a speaker legend, or the original format. Short, consistent placeholders with random numbers (<code>&lt;C417&gt;</code>, <code>&lt;P283&gt;</code>, <code>&lt;AMT605&gt;</code>) and a header carrying a random mapping id.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section id="install" aria-labelledby="install-h">
-    <div class="wrap">
-      <h2 id="install-h">Install and quick start</h2>
-      <p class="lead">Needs Python 3.10+. Tier 0 has no models and downloads nothing.</p>
-
-      <h3>Install</h3>
-      <div class="cmd"><pre><code>pipx install "git+https://github.com/mohanenm/offrecord"</code></pre></div>
-      <p>With the optional model tiers (NER and local LLM), then fetch the models explicitly:</p>
-      <div class="cmd"><pre><code>pipx install "offrecord[ner,llm] @ git+https://github.com/mohanenm/offrecord"
-offrecord setup models            <span class="c"># Tier 1</span>
-offrecord setup models --tier 2   <span class="c"># Tier 2</span></code></pre></div>
-
-      <h3>Check your machine and redact</h3>
-      <div class="cmd"><pre><code>offrecord doctor                       <span class="c"># Python, RAM, tiers, models, network guard</span>
-offrecord redact call.txt --no-mapping <span class="c"># one-way: redacted text on stdout</span></code></pre></div>
-
-      <h3>Reversible flow</h3>
-      <p>The mapping is encrypted with a key file. Keep the key away from the mapping.</p>
-      <div class="cmd"><pre><code>offrecord keygen                       <span class="c"># ~/.config/offrecord/keys/default.key</span>
-offrecord redact call.vtt -o out.txt \
-    --key-file ~/.config/offrecord/keys/default.key
-<span class="c"># ... send out.txt to an LLM, save its answer as answer.txt ...</span>
-offrecord restore answer.txt --assume-mapping \
-    --mapping ~/.local/share/offrecord/mappings/&lt;id&gt;.ormap \
-    --key-file ~/.config/offrecord/keys/default.key</code></pre></div>
-
-      <h3>LLM round trip</h3>
-      <p>Copy a transcript, redact it, paste it into any chat LLM, copy the answer back, restore it.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
-          <tbody>
-            <tr><td><code>offrecord redact call.vtt --prompt "Summarise the decisions"</code></td><td>Put your instruction first and tell the LLM to keep placeholders exactly as written, so its answer restores cleanly. The instruction is redacted too: &ldquo;the QFA call&rdquo; becomes &ldquo;the &lt;C1&gt; call&rdquo;.</td></tr>
-            <tr><td><code>offrecord paste</code></td><td>Redact whatever is on the clipboard, in place (accepts <code>--prompt</code> too).</td></tr>
-            <tr><td><code>offrecord unpaste</code></td><td>Restore the LLM&rsquo;s copied answer on the clipboard, using the most recent mapping.</td></tr>
-            <tr><td><code>offrecord init</code></td><td>Guided setup of your deny-list (clients, codenames, people); used automatically afterwards.</td></tr>
-            <tr><td><code>offrecord denylist add "Quillfeather Analytics" --alias QFA</code></td><td>Add a name later, or <code>denylist import clients.csv</code> from a CRM export. Names are never printed back.</td></tr>
-          </tbody>
-        </table>
+      <div>
+        <p class="try-label" id="try-out-l">What the LLM would get</p>
+        <pre class="try-out" id="try-out" aria-labelledby="try-out-l" aria-live="polite" tabindex="0"></pre>
       </div>
     </div>
-  </section>
-
-  <section id="tiers" aria-labelledby="tiers-h">
-    <div class="wrap">
-      <h2 id="tiers-h">Tiers and hardware floors</h2>
-      <p class="lead">Pick with <code>offrecord redact --tier 0|1|2|auto</code> (default 0; <code>auto</code> picks the highest tier your RAM and installed models allow). Higher tiers add redactions: Tier 1 catches names the rules miss, Tier 2 adds a narrow check for indirect identifiers (&ldquo;the only pharmacy we serve in Alaska&rdquo;). CPU only.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th scope="col">Tier</th><th scope="col">What</th><th scope="col">Floor</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">0</th><td>Rules only. No models, no downloads.</td><td>Python 3.10+, 2&nbsp;GB RAM (Raspberry Pi 4 class)</td></tr>
-            <tr><th scope="row">1</th><td>NER ensemble (GLiNER small + BERT-NER, ONNX int8) + MiniLM embeddings</td><td>4&nbsp;GB RAM, CPU</td></tr>
-            <tr><th scope="row">2</th><td>Phi-4-mini 3.8B (GGUF, llama.cpp) for indirect identifiers; Qwen3 1.7B fallback</td><td>8&nbsp;GB RAM, 4+ cores (fallback: 4&nbsp;GB)</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note">Models arrive only through the explicit <code>offrecord setup</code> command, with pinned versions and checksums, and live outside the repo.</p>
+    <div class="try-opts">
+      <label>Compression <select id="try-compress"><option value="light" selected>light (default)</option><option value="none">none</option><option value="medium">medium</option></select></label>
+      <label>Output <select id="try-format"><option value="compact" selected>compact (default)</option><option value="original">original</option></select></label>
+      <label class="check"><input type="checkbox" id="try-conf"> Redact business context too</label>
     </div>
-  </section>
+    <details class="try-deny">
+      <summary>Names to always redact (a deny-list)</summary>
+      <textarea id="try-names" rows="3" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="One name per line" aria-label="Names to always redact, one per line"></textarea>
+    </details>
+    <div class="try-go"><button type="submit" class="go">Redact</button><span id="try-status" role="status"></span></div>
+    <pre class="try-log" id="try-log"></pre>
+  </form>
+  <p class="n fine">Loads about 15&nbsp;MB the first time you press Redact, and nothing before. <a href="#privacy">How private is this?</a></p>
+</section>
 
-  <section id="accuracy" aria-labelledby="accuracy-h">
-    <div class="wrap">
-      <h2 id="accuracy-h">Accuracy</h2>
-      <p class="lead">PII recall is the share of names, contact details, account and card numbers, IPs, URLs and places that are fully redacted (every letter and digit). A transcript is PII-clean when none of those leaked. The first sealed set was written blind and scored once; the user set was never tuned on directly but guided later tuning; validation is the easiest set, since most of its invented names are not dictionary words.</p>
-      <div class="table-wrap">
-        <table>
-          <caption class="sr-only">PII recall and PII-clean transcripts at Tier 0 and Tier 1, by evaluation set</caption>
-          <thead><tr><th scope="col">Set (transcripts)</th><th scope="col" class="num">Tier 0 PII recall</th><th scope="col" class="num">Tier 0 PII-clean</th><th scope="col" class="num">Tier 1 PII recall</th><th scope="col" class="num">Tier 1 PII-clean</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">First sealed set, now <code>validation2</code> (80)</th><td class="num">94.6%</td><td class="num">54%</td><td class="num">96.3%</td><td class="num">64%</td></tr>
-            <tr><th scope="row">User set (8)</th><td class="num">88.9%</td><td class="num">25%</td><td class="num">90.2%</td><td class="num">25%</td></tr>
-            <tr><th scope="row">Validation (56)</th><td class="num">99.3%</td><td class="num">93%</td><td class="num">99.8%</td><td class="num">98%</td></tr>
-            <tr><th scope="row">Earnings-21, real earnings calls (44)</th><td class="num">87.0%</td><td class="num"></td><td class="num">90.1%</td><td class="num"></td></tr>
-            <tr class="dim"><th scope="row">Baseline: Presidio defaults, validation</th><td class="num">62.7%</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
-            <tr class="dim"><th scope="row">Baseline: plain regexes, validation</th><td class="num">14.2%</td><td class="num">0%</td><td class="num"></td><td class="num"></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note"><strong>Sealed set at opening:</strong> Tier 0 missed two targets fixed beforehand: PII recall 93.4% (target 95%) and PII-clean transcripts 46% (target 65%), almost entirely because of place names (84% caught). Tier 1 reached 96.4% and 65%. The next release will be scored once on a new sealed set, stored encrypted, against targets already published.</p>
-      <p class="note">The cost, on validation (Tier 0 / Tier 1): precision on turn text 80% / 73%; 15% / 16% of the text redacted; business context 45% / 47% redacted and most of the rest flagged for review. Read the PII-clean column first: in some transcripts a name or number still gets through, so you still read the output before sharing it. Tier 2 does not change PII recall; it adds a check for indirect identifiers (&ldquo;our only night-shift pharmacist&rdquo;), measured on transcripts not yet in the repository.</p>
-      <div class="callout" role="note">
-        <p><strong>All evaluation data is synthetic</strong>: generated conversations with invented names. It cannot capture real speech-recognition errors, real names and their spelling variety, domain jargon, cross-talk, or the clients and codenames in your deny-list. Expect real-world recall to be lower than these numbers, and review the flagged spans.</p>
-      </div>
-    </div>
-  </section>
+<section class="part" id="round-trip" aria-labelledby="round-trip-h">
+  <p class="kicker">Procedure</p>
+  <h2 class="n" id="round-trip-h">Paste it into the LLM, get the originals back.</h2>
+  <ol class="steps">
+    <li class="n">
+      <h3>Once: tell it who matters</h3>
+      <p>Lists your clients, products, codenames and colleagues in an owner-only deny-list. Those are redacted whatever kind of name they are, and never printed back.</p>
+      <div class="cmd"><pre><code>offrecord init</code></pre></div>
+    </li>
+    <li class="n">
+      <h3>Once: make a key</h3>
+      <p>The mapping from placeholders back to the originals is only ever written encrypted.</p>
+      <div class="cmd"><pre><code>offrecord keygen</code></pre></div>
+    </li>
+    <li class="n">
+      <h3>Each time: redact the clipboard</h3>
+      <p>Your instruction goes first, with a line asking the LLM to keep placeholders exactly as written. The instruction is redacted with the same mapping.</p>
+      <div class="cmd"><pre><code>offrecord paste --prompt "Summarise the decisions and owners"</code></pre></div>
+    </li>
+    <li class="n">
+      <h3>Then: restore the answer</h3>
+      <p>Paste into the LLM, copy its answer, and put the originals back.</p>
+      <div class="cmd"><pre><code>offrecord unpaste</code></pre></div>
+    </li>
+  </ol>
+  <p class="n fine">Clipboard: built in on macOS; Linux needs wl-clipboard, xclip or xsel. Without one, use files: <code>offrecord redact call.txt --prompt "&hellip;" &gt; for-llm.txt</code>, then <code>offrecord restore</code>.</p>
 
-  <section id="privacy" aria-labelledby="privacy-h">
-    <div class="wrap">
-      <h2 id="privacy-h">Privacy</h2>
-      <div class="grid2">
-        <div>
-          <h3>What stays on your machine</h3>
-          <ul class="ticks">
-            <li><strong>Nothing leaves the machine at run time</strong>: no telemetry, no update checks, no downloads. Every command except <code>setup</code> blocks network access and child processes (the clipboard commands may start the clipboard helper), and fails if anything tries.</li>
-            <li>Transcript text is never logged or echoed; errors give positions and categories only.</li>
-            <li>Your deny-list config is treated as sensitive (it names clients and codenames) and is never echoed.</li>
-            <li>Every file offrecord writes is owner-only; outputs are atomic and never overwritten without <code>--force</code>.</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Restore and the mapping file</h3>
-          <ul class="ticks">
-            <li>The mapping (placeholder &rarr; original) is written <strong>only encrypted</strong> (Fernet; key from a passphrase via scrypt or from a key file via HKDF), to a private per-user store, never next to the output or the key.</li>
-            <li>Passphrases come from <code>OFFRECORD_PASSPHRASE</code> or a prompt, never the command line.</li>
-            <li>Output carries the mapping id; <code>restore</code> fails on a mismatch. For header-less LLM answers you confirm with <code>--assume-mapping</code>; an answer holding a placeholder the mapping lacks is refused, so another call&rsquo;s names never go in.</li>
-            <li>Ambiguous tokens are never restored. <code>--no-mapping</code> runs are one-way.</li>
-          </ul>
-        </div>
-      </div>
-      <p class="note">Full threat model: <a href="https://github.com/mohanenm/offrecord/blob/main/docs/security.md">docs/security.md</a>.</p>
-    </div>
-  </section>
+  <div class="exchange">
+    <figure class="n">
+      <figcaption>An answer, written for this page</figcaption>
+<pre>- <span class="ph">&lt;P382&gt;</span> sends the <span class="ph">&lt;N802&gt;</span> renewal draft to <span class="ph">&lt;EMAIL803&gt;</span> before <span class="ph">&lt;D497&gt;</span>.
+- <span class="ph">&lt;P437&gt;</span> copies <span class="ph">&lt;P551&gt;</span> while the colleague is away.</pre>
+    </figure>
+    <figure class="n">
+      <figcaption>Restored: <code>offrecord restore answer.txt --assume-mapping --mapping m.ormap</code></figcaption>
+<pre>- Priya Okonkwo sends the Halvorsen renewal draft to tomasz.w@example.com before March 14, 2027.
+- Tomasz copies Marcus Feld while the colleague is away.</pre>
+    </figure>
+    <figure class="n">
+      <figcaption>The same, with a placeholder from another call</figcaption>
+<pre class="err">offrecord: error[E_MAPPING]: 1 placeholder(s) in this text are not in this mapping, so it was probably redacted with a different one; nothing was restored</pre>
+    </figure>
+  </div>
+</section>
 
-  <section id="limitations" aria-labelledby="limitations-h">
-    <div class="wrap">
-      <h2 id="limitations-h">Limitations</h2>
-      <div class="callout top" role="note">
-        <p><strong>No tool catches everything. Review the flagged spans before sharing output.</strong></p>
-      </div>
-      <ul class="plain">
-        <li>Tier 0 misses names that are ordinary dictionary words (&ldquo;Amber&rdquo;, &ldquo;Art&rdquo;) unless they are in your deny-list, a speaker label, or follow a cue like &ldquo;my name is&rdquo;. Tier 1 catches most of them.</li>
-        <li>Place names are Tier 0&rsquo;s weakest category (84% caught on the sealed set): places that are ordinary words (&ldquo;Mobile&rdquo;, &ldquo;Reading&rdquo;) or appear without capitals and without a cue like &ldquo;in&rdquo; are the usual misses. Tier 1 catches about half of those.</li>
-        <li>Unknown organisations or products named with ordinary words are missed at Tier 0 and partly at Tier 1.</li>
-        <li>Higher tiers trade precision for recall and are slower: Tier 1 took about a minute on a 10,000-word call; Tier 2 adds about 10&nbsp;s per short transcript and several minutes or more on a long call.</li>
-        <li>Sentences about someone&rsquo;s health, family or legal situation are found by keyword (and by meaning at Tier 1); a personal sentence with none of those words can be missed, and a keyword sentence about no one in particular (&ldquo;our cancer franchise grew&rdquo;) is flagged rather than redacted. Business context (figures, organisations, layoffs, pricing) is flagged, not redacted, unless you set <code>protect: confidential</code>.</li>
-        <li>Relative dates (&ldquo;yesterday&rdquo;, &ldquo;next Friday&rdquo;) are not redacted.</li>
-        <li><code>aggressive</code> compression is lossy by design. Its selection step never drops turns with placeholders, numbers, decisions or questions, but it also removes near-duplicate turns, so a repeated mention can go; the last occurrence of each placeholder always stays.</li>
-        <li>Python cannot wipe memory: decrypted mappings and transcript text stay in process memory until garbage collected.</li>
+<section class="part" id="what" aria-labelledby="what-h">
+  <p class="kicker">Schedule of items</p>
+  <h2 class="n" id="what-h">What it takes out, and what it leaves for you.</h2>
+  <p class="n">Reads plain text, WebVTT, SRT and Whisper-style JSON. Spoken forms count: &ldquo;jane at example dot com&rdquo; is an email address.</p>
+  <div class="ledger">
+    <div class="is-red">
+      <h3><span>Redacted</span></h3>
+      <ul>
+        <li>Names, and every name in your deny-list</li>
+        <li>Email addresses, phone numbers, URLs, IP addresses</li>
+        <li>SSNs, card and account numbers, codes</li>
+        <li>Addresses and places</li>
+        <li>Day-level dates: a birthday, an appointment</li>
+        <li>Sentences about someone&rsquo;s health, family, legal or job situation</li>
       </ul>
     </div>
-  </section>
+    <div class="is-flag">
+      <h3><span>Left readable, flagged for review</span></h3>
+      <ul>
+        <li>Amounts, percentages and quantities</li>
+        <li>Quarters and fiscal years</li>
+        <li>Organisations it finds on its own</li>
+        <li>Business topics: layoffs, acquisitions, pricing</li>
+      </ul>
+      <p class="fine">To redact these too, add <code>protect: confidential</code> to your config. <code>offrecord init</code> asks.</p>
+    </div>
+  </div>
+</section>
+
+<section class="part" id="misses" aria-labelledby="misses-h">
+  <p class="kicker">Cross-examination</p>
+  <h2 class="n" id="misses-h">What it misses.</h2>
+  <ol class="qa">
+    <li>
+      <p class="q n"><span>Q.</span><span>Does it catch every name?</span></p>
+      <p class="a n"><span>A.</span><span><span class="no">No.</span> Without models, names that are ordinary words (&ldquo;Amber&rdquo;, &ldquo;Art&rdquo;) get through unless they are in your deny-list, a speaker label, or follow a cue like &ldquo;my name is&rdquo;. Tier&nbsp;1 catches most of them.</span></p>
+    </li>
+    <li>
+      <p class="q n"><span>Q.</span><span>And places?</span></p>
+      <p class="a n"><span>A.</span><span>Its weakest category without models. Places that are ordinary words (&ldquo;Mobile&rdquo;, &ldquo;Reading&rdquo;), or written in lower case with no &ldquo;in&rdquo; or &ldquo;from&rdquo; before them, are the usual misses. Tier&nbsp;1 catches about half of those.</span></p>
+    </li>
+    <li>
+      <p class="q n"><span>Q.</span><span>People described rather than named?</span></p>
+      <p class="a n"><span>A.</span><span>&ldquo;Our only night-shift pharmacist&rdquo; names no one, and often stays. Tier&nbsp;2, which is opt-in, adds a narrow check for descriptions like that.</span></p>
+    </li>
+    <li>
+      <p class="q n"><span>Q.</span><span>Dates?</span></p>
+      <p class="a n"><span>A.</span><span>Day-level dates go. A quarter, a fiscal year or a month on its own is flagged. &ldquo;Yesterday&rdquo; and &ldquo;next Friday&rdquo; stay.</span></p>
+    </li>
+    <li>
+      <p class="q n"><span>Q.</span><span>Personal sentences?</span></p>
+      <p class="a n"><span>A.</span><span>Found by keyword (&ldquo;diagnosed&rdquo;, &ldquo;divorce&rdquo;, &ldquo;arrested&rdquo;), and also by meaning at Tier&nbsp;1. A personal sentence without those words can get through.</span></p>
+    </li>
+    <li>
+      <p class="q n"><span>Q.</span><span>Someone&rsquo;s salary?</span></p>
+      <p class="a n"><span>A.</span><span>An amount is a business figure by default, so it is flagged, not redacted, unless you set <code>protect: confidential</code>.</span></p>
+    </li>
+    <li class="final">
+      <p class="q n"><span>Q.</span><span>So can I paste the output without reading it?</span></p>
+      <p class="a n"><span>A.</span><span><span class="no">No.</span> Read it before you share it. offrecord cuts down what you have to find yourself. It doesn&rsquo;t do the reading for you.</span></p>
+    </li>
+  </ol>
+</section>
+
+<section class="part" id="numbers" aria-labelledby="numbers-h">
+  <p class="kicker">The record</p>
+  <h2 class="n" id="numbers-h">How often it gets everything.</h2>
+  <p class="lede n"><em>PII recall</em> is the share of names, contact details, account and card numbers, IPs, URLs and places that were fully redacted. A <em>PII-clean</em> transcript has none of them left. Read that column first.</p>
+  <div class="table-wrap n">
+    <table>
+      <caption class="sr-only">PII recall and PII-clean transcripts, rules only (Tier 0) and with the name models (Tier 1), by evaluation set</caption>
+      <thead>
+        <tr><th scope="col">Set (transcripts)</th><th scope="col" class="num">Tier 0 recall</th><th scope="col" class="num">Tier 0 clean</th><th scope="col" class="num">Tier 1 recall</th><th scope="col" class="num">Tier 1 clean</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>validation2</code> (80)<small>The first sealed set: written blind, scored once, now spent</small></th><td class="num">94.6%</td><td class="num">54%</td><td class="num">96.3%</td><td class="num">64%</td></tr>
+        <tr><th scope="row">Earnings-21 (44)<small>Real earnings calls, never tuned on</small></th><td class="num">87.0%</td><td class="num na">&ndash;</td><td class="num">90.1%</td><td class="num na">&ndash;</td></tr>
+        <tr><th scope="row">ai4privacy (43,501)<small>Short synthetic texts, never tuned on</small></th><td class="num">88.2%</td><td class="num">78%</td><td class="num na">&ndash;</td><td class="num na">&ndash;</td></tr>
+        <tr><th scope="row">User set (8)<small>Checked during development; optimistic</small></th><td class="num">88.9%</td><td class="num">25%</td><td class="num">90.2%</td><td class="num">25%</td></tr>
+        <tr><th scope="row"><code>validation</code> (56)<small>The easiest set</small></th><td class="num">99.3%</td><td class="num">93%</td><td class="num">99.8%</td><td class="num">98%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="n">When the first sealed set was opened, the rules alone missed both targets fixed in advance: 93.4% recall against 95%, and 46% of transcripts clean against 65%, almost all because of places. Tier&nbsp;1 met them. The next release will be scored once on a new sealed set, against targets already published.</p>
+  <p class="n">The price is over-redaction. On <code>validation</code>, Tier&nbsp;0 redacts 15% of the text, and 80% of what it redacts was labelled as something to hide.</p>
+  <p class="n src">Every set except Earnings-21 is synthetic, with invented names. Real speech, real spelling and your own clients will do worse. Earnings-21 calls run to about 8,000 words, so a clean rate per call means little there. Measured with <code>offrecord eval</code> and the scripts in the repository; how each set was made is in <a href="https://github.com/mohanenm/offrecord/blob/main/docs/eval-format.md">docs/eval-format.md</a>. To measure it on your own transcripts, see <a href="https://github.com/mohanenm/offrecord/blob/main/docs/private-eval.md">docs/private-eval.md</a>.</p>
+</section>
+
+<section class="part" id="tiers" aria-labelledby="tiers-h">
+  <p class="kicker">Tiers</p>
+  <h2 class="n" id="tiers-h">Rules first. Models if you want them.</h2>
+  <div class="table-wrap n">
+    <table class="tiers">
+      <caption class="sr-only">Tiers, what each adds, and what each needs</caption>
+      <thead><tr><th scope="col">Tier</th><th scope="col">Adds</th><th scope="col">Needs</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>Rules only. No models, nothing downloaded. The default.</td><td>Python 3.10+, 2&nbsp;GB RAM</td></tr>
+        <tr><td>1</td><td>Two name-finding models (GLiNER small, BERT-NER) and MiniLM embeddings, on the CPU. <code>[ner]</code> extra, then <code>offrecord setup models</code>.</td><td>4&nbsp;GB RAM</td></tr>
+        <tr><td>2</td><td>A local LLM (Phi-4-mini; Qwen3 1.7B fallback) for people described rather than named. Opt-in. <code>[llm]</code> extra, then <code>offrecord setup models --tier 2</code>.</td><td>8&nbsp;GB RAM, 4+ cores (fallback: 4&nbsp;GB)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="n">Higher tiers only add redactions; they never undo one. They also remove more that didn&rsquo;t need removing, and they are slower. Models arrive only through <code>offrecord setup</code>, pinned and checksummed.</p>
+</section>
+
+<section class="part" id="privacy" aria-labelledby="privacy-h">
+  <p class="kicker">Custody</p>
+  <h2 class="n" id="privacy-h">What stays on your machine.</h2>
+  <ul class="plain">
+    <li class="n">No telemetry, no update checks, no downloads outside <code>offrecord setup</code>. Every other command runs behind a guard that refuses network connections. A native library calling the operating system directly could get past it; <a href="https://github.com/mohanenm/offrecord/blob/main/docs/security.md">docs/security.md</a> says what is and isn&rsquo;t covered.</li>
+    <li class="n">Transcript text and your deny-list never appear in logs or error messages. Errors give positions and categories.</li>
+    <li class="n">The mapping back to the originals is written only encrypted, with a key file or a passphrase (never a command-line argument), to a private store away from the output.</li>
+    <li class="n">Files it writes are owner-only and never overwritten without <code>--force</code>. Windows isn&rsquo;t supported, because it relies on POSIX file permissions.</li>
+    <li class="n"><code>--no-mapping</code> runs are one-way: nothing can bring the originals back.</li>
+    <li class="n">The <a href="#try">Try it</a> box runs in your browser and keeps nothing once you close the tab; the page&rsquo;s security policy lets it load only this site&rsquo;s own files. But a web page is only as trustworthy as the copy you are served that day, and browser extensions can read what you paste. Use invented text there and the installed tool for anything real.</li>
+  </ul>
+</section>
+
+</div>
 </main>
 
-<footer>
-  <div class="wrap">
-    <p><a href="https://github.com/mohanenm/offrecord">github.com/mohanenm/offrecord</a></p>
-    <p>Licensed under the <a href="https://github.com/mohanenm/offrecord/blob/main/LICENSE">Apache License 2.0</a>. This page loads nothing from anywhere else.</p>
-  </div>
+<footer class="closing">
+  <p class="stop">(Whereupon the proceedings went off the record.)</p>
+  <ul>
+    <li><a href="https://github.com/mohanenm/offrecord">Source</a></li>
+    <li><a href="https://github.com/mohanenm/offrecord/blob/main/docs/architecture.md">How it works</a></li>
+    <li><a href="https://github.com/mohanenm/offrecord/blob/main/docs/security.md">Threat model</a></li>
+    <li><a href="https://github.com/mohanenm/offrecord/blob/main/docs/eval-format.md">Evaluation</a></li>
+    <li><a href="https://github.com/mohanenm/offrecord/blob/main/CHANGELOG.md">Changelog</a></li>
+  </ul>
+  <p>Apache License 2.0. Set in <a href="fonts/LICENSE-courier-prime.txt">Courier Prime</a> and <a href="fonts/LICENSE-source-serif-4.txt">Source Serif 4</a>, both under the SIL Open Font License. This page loads nothing from anywhere else.</p>
 </footer>
 
-<script>
-(function () {
-  if (!navigator.clipboard) return;
-  var blocks = document.querySelectorAll('.cmd');
-  for (var i = 0; i < blocks.length; i++) {
-    (function (box) {
-      var code = box.querySelector('code');
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'copy';
-      b.textContent = 'Copy';
-      b.setAttribute('aria-label', 'Copy command');
-      b.addEventListener('click', function () {
-        var lines = code.innerText.split('\n').filter(function (l) { return !/^\s*#/.test(l); });
-        var text = lines.map(function (l) { return l.replace(/\s+#.*$/, ''); }).join('\n').trim();
-        navigator.clipboard.writeText(text).then(function () {
-          b.textContent = 'Copied';
-          setTimeout(function () { b.textContent = 'Copy'; }, 1500);
-        });
-      });
-      box.appendChild(b);
-    })(blocks[i]);
-  }
-})();
-</script>
 </body>
 </html>
