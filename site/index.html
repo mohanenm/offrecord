@@ -135,7 +135,7 @@
 
 <section class="part" id="round-trip" aria-labelledby="round-trip-h">
   <p class="kicker">Procedure</p>
-  <h2 class="n" id="round-trip-h">Paste it into the LLM, get the names back.</h2>
+  <h2 class="n" id="round-trip-h">Paste it into the LLM, get the originals back.</h2>
   <ol class="steps">
     <li class="n">
       <h3>Once: tell it who matters</h3>
@@ -154,7 +154,7 @@
     </li>
     <li class="n">
       <h3>Then: restore the answer</h3>
-      <p>Paste into the LLM, copy its answer, and put the names back.</p>
+      <p>Paste into the LLM, copy its answer, and put the originals back.</p>
       <div class="cmd"><pre><code>offrecord unpaste</code></pre></div>
     </li>
   </ol>
@@ -291,7 +291,7 @@
     <li class="n">Transcript text and your deny-list never appear in logs or error messages. Errors give positions and categories.</li>
     <li class="n">The mapping back to the originals is written only encrypted, with a key file or a passphrase (never a command-line argument), to a private store away from the output.</li>
     <li class="n">Files it writes are owner-only and never overwritten without <code>--force</code>. Windows isn&rsquo;t supported, because it relies on POSIX file permissions.</li>
-    <li class="n"><code>--no-mapping</code> runs are one-way: nothing can bring the names back.</li>
+    <li class="n"><code>--no-mapping</code> runs are one-way: nothing can bring the originals back.</li>
   </ul>
 </section>
 
