@@ -24,6 +24,9 @@ _MAX_GAP = 3
 NAME_LIKE = {"PERSON", "NAME", "CLIENT", "BRAND", "PRODUCT", "CODENAME", "ORG", "LOCATION"}
 NUMERIC = {"PHONE", "ACCOUNT", "CARD", "SSN"}
 _EXPLICIT = ("deny#", "spk:")
+# Reason suffix for a name found inside a rebuilt email: it widens the redaction but never
+# names it (see pipeline._inside_rebuilt_email).
+IN_EMAIL = "+in-email"
 CORRECTION = re.compile(
     r"(?i)\b(?:sorry|i mean|no wait|wait|scratch that|let me (?:redo|repeat|start) (?:that|again)|"
     r"correction|actually|rather|oops|my bad|no no|hang on)\b"
@@ -74,8 +77,9 @@ def _cluster(spans: list[Span], text: str | None = None) -> Span:
     # A known entity (deny-list or speaker) keeps its identity when a longer model span only adds
     # an org/place word ("Quarnstead" + "Freight"). Otherwise the longest span wins, so "Ada
     # Brownfield" never takes the placeholder of a speaker called "Ada Quist".
-    explicit = [s for s in spans if _explicit(s) and _suffix_only(text, s, start, end)]
-    best = max(explicit or spans, key=_rank)
+    named = [s for s in spans if IN_EMAIL not in (s.reason or "")] or spans
+    explicit = [s for s in named if _explicit(s) and _suffix_only(text, s, start, end)]
+    best = max(explicit or named, key=_rank)
     return replace(
         best,
         start=start,
