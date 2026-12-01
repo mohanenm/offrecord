@@ -294,6 +294,8 @@ def test_surname_initials_and_relationship_names(text, secret, kept):
         ("Dana Wren: It's the second floor, unit B.\nLee Hart: ok\n", "unit B"),
         ("speaker 1: straight down i ninety then\nspeaker 2: ok\n", "i ninety"),
         ("speaker 1: it's off sunrise boulevard\nspeaker 2: ok\n", "sunrise boulevard"),
+        ("Dana Wren: Then head north on 99 for a bit.\nLee Hart: ok\n", "99"),
+        ("speaker 1: we went south down five after that\nspeaker 2: ok\n", "down five"),
     ],
 )
 def test_places_from_rules(text, secret):
@@ -349,6 +351,8 @@ def test_bundled_place_list_is_pinned():
         "Dana Wren: Driver four is on route four today.\nLee Hart: ok\n",
         "Dana Wren: The 5 percent margin is fine.\nLee Hart: ok\n",
         "speaker 1: take the back road past the main road\nspeaker 2: ok\n",
+        "Dana Wren: Margins went south on 5 percent volume.\nLee Hart: ok\n",
+        "Dana Wren: Sales are up 99 on last year.\nLee Hart: ok\n",
     ],
 )
 def test_place_rules_leave_ordinary_phrases(text):
