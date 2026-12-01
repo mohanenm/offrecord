@@ -17,13 +17,20 @@ from __future__ import annotations
 import itertools
 import re
 from collections.abc import Iterator
+from functools import lru_cache
 from typing import ClassVar, Literal
 
 from offrecord.adapters._common import GENERIC_SPEAKER_RE
 from offrecord.model import Field, Span
 from offrecord.normalize.fields import Window
 from offrecord.redact.config import Config
-from offrecord.redact.wordlists import CALENDAR, FUNCTION_WORDS, is_common, proper_names
+from offrecord.redact.wordlists import (
+    CALENDAR,
+    FUNCTION_WORDS,
+    is_common,
+    place_names,
+    proper_names,
+)
 
 TOKEN_RE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)?")
 CUES = re.compile(
@@ -241,6 +248,37 @@ OUR_SITE = re.compile(
     r"(?i)\s+(?:store|office|site|branch|plant|warehouse|location|depot|clinic|campus|"
     r"factory|team|region|market)\b"
 )
+# Bundled place list (wordlists.place_names): small words allowed lower-case inside a name in
+# mixed-case text ("Isle of Wight"), extra cues before a single-word place in mixed case, and
+# the spelling pairs a name may be said in ("St Albans" / "Saint Albans").
+PLACE_CONNECT = frozenset(
+    "of the upon on de la le du des del da y and en sur au aux am an der im d".split()
+)
+PLACE_CUE_MORE = re.compile(
+    r"(?i)\b(?:to|of|around|outside\s+of|visit(?:ed|ing)?|live[sd]?\s+in)\s+$"
+)
+PLACE_SPELLINGS = {"st": "saint", "saint": "st", "mt": "mount", "mount": "mt", "ft": "fort",
+                   "fort": "ft"}  # fmt: skip
+
+
+@lru_cache(maxsize=1)
+def _place_index() -> dict[str, list[tuple[str, ...]]]:
+    """First word -> the listed names (as word tuples) starting with it, longest first."""
+    index: dict[str, set[tuple[str, ...]]] = {}
+    for name in place_names():
+        words = TOKEN_RE.findall(name)
+        if not words:
+            continue
+        spellings = [words]
+        if words[0] in PLACE_SPELLINGS:
+            spellings.append([PLACE_SPELLINGS[words[0]], *words[1:]])
+        for w in spellings:
+            if len(w) == 1 and (w[0] in FUNCTION_WORDS or w[0] in CALENDAR):
+                continue
+            index.setdefault(w[0], set()).add(tuple(w))
+    return {k: sorted(v, key=len, reverse=True) for k, v in index.items()}
+
+
 STREET_SUFFIX = frozenset("street road avenue lane drive boulevard parkway highway square".split())
 NOT_PLACE = frozenset(
     "january february march april may june july august september october november december "
@@ -450,6 +488,7 @@ class PeopleDetector:
             yield from self._regions(f, text)
         else:
             yield from self._lower_streets(f, text, toks)
+        yield from self._listed_places(f, text, toks, mixed_case)
         # "<word> Road" pairs need no capitals (ASR text is often all lower or upper case).
         for a, b in itertools.pairwise(toks):
             w, lw = a.group(), a.group().lower()
@@ -522,6 +561,58 @@ class PeopleDetector:
         for m in CITY_ABBR_RE.finditer(text):
             yield Span(f.id, m.start(), m.end(), "LOCATION", "people.place", 0.5, None,
                        "place:abbreviation", view="norm")  # fmt: skip
+
+    def _listed_places(
+        self, f: Field, text: str, toks: list[re.Match[str]], mixed: bool
+    ) -> Iterator[Span]:
+        """Names from the bundled place list. Multi-word names in any casing, but capitalised
+        in mixed-case text ("grand rapids", "Palm Springs"). A single word (the list keeps only
+        ordinary words naming a country, a state or a big city: "Reading", "Mobile") only in
+        mixed-case text, capitalised, and after a place cue, before ", <Place>", as "our X
+        office", or mid-sentence but not after a determiner or before another capital."""
+        index = _place_index()
+        low = [t.group().lower() for t in toks]
+        i, n = 0, len(toks)
+        while i < n:
+            size = 0
+            for key in index.get(low[i], []) + index.get(low[i].removesuffix("'s"), []):
+                size = len(key)
+                got = low[i : i + size]
+                if len(got) == size and got[-1] != key[-1]:
+                    got[-1] = got[-1].removesuffix("'s")
+                gaps = (text[toks[k].end() : toks[k + 1].start()] for k in range(i, i + size - 1))
+                if tuple(got) == key and all(len(g) <= 3 and not g.strip(" -.'") for g in gaps):
+                    break
+                size = 0
+            if size and self._listed_place_ok(text, toks, i, size, mixed):
+                yield Span(f.id, toks[i].start(), toks[i + size - 1].end(), "LOCATION",
+                           "people.place", 0.5, None, "place:listed", view="norm")  # fmt: skip
+                i += size
+            else:
+                i += 1
+
+    @staticmethod
+    def _listed_place_ok(text: str, toks: list[re.Match[str]], i: int, size: int,
+                         mixed: bool) -> bool:  # fmt: skip
+        words = [t.group() for t in toks[i : i + size]]
+        if mixed and not all(w[:1].isupper() or w.lower() in PLACE_CONNECT for w in words):
+            return False
+        if size > 1:
+            return True
+        if not mixed:
+            return False
+        start, end = toks[i].start(), toks[i].end()
+        before, after = text[max(0, start - 30) : start], text[end : end + 30]
+        if PLACE_CUE.search(before) or PLACE_CUE_MORE.search(before):
+            return True
+        if re.match(r",\s+[A-Z][a-z]+", after) or (
+            re.search(r"(?i)\bour\s+$", before) and OUR_SITE.match(after)
+        ):
+            return True
+        prev = before.split()[-1].lower() if before.split() else ""
+        initial = not before.strip() or before.rstrip()[-1] in ".!?:\"'\n"
+        next_cap = bool(after.split()) and after.split()[0][:1].isupper()
+        return not initial and prev not in DETERMINERS and not next_cap
 
     def _lower_streets(self, f: Field, text: str, toks: list[re.Match[str]]) -> Iterator[Span]:
         """Text without mixed case: "off sunrise boulevard", "on old orchard drive"."""

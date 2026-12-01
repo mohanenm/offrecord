@@ -296,8 +296,49 @@ def test_surname_initials_and_relationship_names(text, secret, kept):
         ("speaker 1: it's off sunrise boulevard\nspeaker 2: ok\n", "sunrise boulevard"),
     ],
 )
-def test_places_without_a_gazetteer(text, secret):
+def test_places_from_rules(text, secret):
     assert secret not in body(run(text)[0])
+
+
+@pytest.mark.parametrize(
+    ("text", "secret"),
+    [
+        ("speaker 1: she grew up in grand rapids\nspeaker 2: ok\n", "grand rapids"),
+        ("speaker 1: we drove over from little rock\nspeaker 2: ok\n", "little rock"),
+        ("Dana Wren: The van left Fort Worth late.\nLee Hart: ok\n", "Fort Worth"),
+        ("Dana Wren: He's at the St Paul depot.\nLee Hart: ok\n", "St Paul"),
+        ("Dana Wren: My sister lives in Reading now.\nLee Hart: ok\n", "Reading"),
+        ("Dana Wren: The Mobile, Alabama site is closing.\nLee Hart: ok\n", "Mobile"),
+    ],
+)
+def test_places_from_the_bundled_list(text, secret):
+    assert secret not in body(run(text)[0])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dana Wren: Reading the report took ages.\nLee Hart: ok\n",
+        "Dana Wren: The Mobile team shipped it.\nLee Hart: ok\n",
+        "Dana Wren: Nice work on that.\nLee Hart: ok\n",
+        "speaker 1: i was reading it on my mobile in the bath\nspeaker 2: ok\n",
+    ],
+)
+def test_bundled_places_leave_ordinary_words(text):
+    assert "<L" not in body(run(text)[0])
+
+
+PLACES_SHA256 = "446203bcb00667f9580d743058a1d3b3f6254187c8fdd5664a45444325dc6cb6"
+
+
+def test_bundled_place_list_is_pinned():
+    import hashlib
+    from importlib import resources
+
+    data = resources.files("offrecord.data").joinpath("places.txt.gz").read_bytes()
+    # Rebuilt by scripts/build_places.py from GeoNames (CC BY 4.0, LICENSE-GEONAMES.txt).
+    assert hashlib.sha256(data).hexdigest() == PLACES_SHA256
+    assert resources.files("offrecord.data").joinpath("LICENSE-GEONAMES.txt").is_file()
 
 
 @pytest.mark.parametrize(

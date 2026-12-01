@@ -55,7 +55,9 @@ Tier 0 has four rule-based detectors:
   litigation;
 - people: cue phrases ("my name is", "Dr"), a bundled list of proper names, the unknown-word
   rule, places (after a cue such as "in" or "moved to", before a word such as "County" or
-  "Springs", in lists, and before such words in text without capitals), and indirect
+  "Springs", in lists, and before such words in text without capitals; and from a bundled
+  GeoNames list of names made of ordinary words, such as "Grand Rapids" or "Reading", where a
+  single word also needs a capital and a cue), and indirect
   identifiers, descriptions that single out one person ("the patient in bed twelve", "my
   husband") or organisation ("the vendor that went bust").
 
