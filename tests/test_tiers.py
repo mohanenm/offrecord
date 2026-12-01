@@ -123,6 +123,65 @@ def test_ner_detector_adds_spans_and_skips_pronouns(monkeypatch):
     assert not any(g == "I" for g, _ in got)
 
 
+class FakeTokenNer:
+    """A token-classification model: no ``max_width``, CoNLL labels."""
+
+    def predict(self, text, labels=None, threshold=0.5):
+        out = []
+        for word, label in (("Mark Brown", "PER"), ("Olympics", "MISC")):
+            i = text.find(word)
+            if i >= 0:
+                out.append(Entity(i, i + len(word), label, 0.9))
+        return out
+
+
+def test_token_ner_misc_is_ignored(monkeypatch):
+    monkeypatch.setattr(ner_mod, "load_model", lambda name, threads=1: FakeTokenNer())
+    monkeypatch.setattr(ner_mod, "load_embedder", lambda threads=1: None)
+    d = doc("Orla: Mark Brown watched the Olympics.\nOrla: ok\n")
+    spans = detect_document(d, from_mapping({"models": {"tier": 1, "ner": ["bert-base-ner"]}}))
+    t = d.turns[0].text
+    found = {t[s.start : s.end] for s in spans if s.detector.startswith("ner.")}
+    assert "Mark Brown" in found
+    assert "Olympics" not in found
+
+
+class ContextGliner:
+    """Finds "Zorvan" as an organization with the full label set and as a person with the
+    person/place labels only, and records the text it was given."""
+
+    max_width = 12
+
+    def __init__(self):
+        self.calls = []
+
+    def predict(self, text, labels, threshold):
+        self.calls.append(text)
+        label = "organization" if "organization" in labels else "person"
+        out, i = [], text.find("Zorvan")
+        while i >= 0:
+            out.append(Entity(i, i + 6, label, 0.9))
+            i = text.find("Zorvan", i + 1)
+        return out
+
+
+def test_gliner_reads_the_previous_sentence_and_runs_a_person_pass(monkeypatch):
+    from offrecord.model import Field, turn_field_id
+
+    g = ContextGliner()
+    monkeypatch.setattr(ner_mod, "load_model", lambda name, threads=1: g)
+    monkeypatch.setattr(ner_mod, "load_embedder", lambda threads=1: None)
+    det = ner_mod.NerDetector(from_mapping({"models": {"tier": 1, "ner": ["gliner-small-v2.1"]}}))
+    text = "I met Zorvan today. Then Zorvan sent the figures."
+    spans = list(det._field(Field(turn_field_id(0, "text"), "text", 0, text, {})))
+    got = sorted((s.start, text[s.start : s.end], s.category) for s in spans)
+    first, second = text.find("Zorvan"), text.rfind("Zorvan")
+    # Each mention once per pass, at its own offset; the second sentence was read with the first.
+    assert got == [(first, "Zorvan", "ORG"), (first, "Zorvan", "PERSON"),
+                   (second, "Zorvan", "ORG"), (second, "Zorvan", "PERSON")]  # fmt: skip
+    assert text in g.calls
+
+
 class SaleEmbedder:
     """Seeds and sentences mentioning a sale point the same way; everything else is orthogonal."""
 

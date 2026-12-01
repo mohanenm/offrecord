@@ -281,5 +281,9 @@ Apache License 2.0: see [LICENSE](https://github.com/mohanenm/offrecord/blob/mai
 own permissive licence ([src/offrecord/data/LICENSE-SCOWL.txt](https://github.com/mohanenm/offrecord/blob/main/src/offrecord/data/LICENSE-SCOWL.txt)).
 They are SCOWL 2020.12.07 en_US entries (size 35 for common words; proper names and capitalised
 words up to size 70 and 50 for names), rebuilt exactly by `scripts/build_wordlists.py`.
+The bundled place list (`src/offrecord/data/places.txt.gz`) is derived from
+[GeoNames](https://www.geonames.org/) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); it was filtered and changed by
+`scripts/build_places.py` (see [src/offrecord/data/LICENSE-GEONAMES.txt](https://github.com/mohanenm/offrecord/blob/main/src/offrecord/data/LICENSE-GEONAMES.txt)).
 Optional models are downloaded by `offrecord setup` from their publishers under their own
 licences; none are redistributed here.
