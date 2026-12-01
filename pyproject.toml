@@ -7,8 +7,12 @@ name = "offrecord"
 version = "0.0.1"
 description = "Redact meeting and call transcripts offline before they reach an LLM, and restore the answer."
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE", "src/offrecord/data/LICENSE-SCOWL.txt"]
+license = "Apache-2.0 AND CC-BY-4.0"
+license-files = [
+    "LICENSE",
+    "src/offrecord/data/LICENSE-SCOWL.txt",
+    "src/offrecord/data/LICENSE-GEONAMES.txt",
+]
 requires-python = ">=3.10"
 keywords = ["redaction", "pii", "transcripts", "privacy", "llm", "offline", "anonymization"]
 classifiers = [
@@ -71,7 +75,7 @@ offrecord = "offrecord.cli:entry"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"offrecord.data" = ["*.gz", "LICENSE-SCOWL.txt"]
+"offrecord.data" = ["*.gz", "LICENSE-SCOWL.txt", "LICENSE-GEONAMES.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

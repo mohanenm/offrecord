@@ -66,6 +66,13 @@ def proper_names() -> frozenset[str]:
     return frozenset(gzip.decompress(data).decode("ascii").split())
 
 
+@lru_cache(maxsize=1)
+def place_names() -> tuple[str, ...]:
+    """Place names the other place rules miss, from GeoNames (scripts/build_places.py)."""
+    data = resources.files("offrecord.data").joinpath("places.txt.gz").read_bytes()
+    return tuple(gzip.decompress(data).decode("ascii").splitlines())
+
+
 # Months and weekdays are not names (they are dates, handled by the date rules).
 CALENDAR = frozenset(
     "january february march april may june july august september october november december "

@@ -1,0 +1,12 @@
+places.txt.gz in this directory is derived from the GeoNames geographical database
+(https://www.geonames.org/), which is licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Changes: offrecord selected names from countryInfo.txt, admin1CodesASCII.txt and cities500.zip
+(https://download.geonames.org/export/dump/, downloaded 2026-11-30), kept only some of them,
+dropped every other field and lower-cased the names. scripts/build_places.py records the
+selection and the SHA-256 of each input file.
+
+The GeoNames data is provided "as is", without warranty of any kind. The changed list is
+offered under the same CC BY 4.0 licence; the rest of offrecord is under the Apache License 2.0
+(see LICENSE).

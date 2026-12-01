@@ -5,6 +5,12 @@ All notable changes. Format based on Keep a Changelog. Versions are unreleased u
 ## [Unreleased]
 
 ### Added
+- A bundled list of 9,787 place names from GeoNames (CC BY 4.0, 50 KB), for places made of
+  ordinary words that the other rules miss ("grand rapids", "Reading"). A single word needs a
+  capital and a cue or a mid-sentence position; country abbreviations such as "US" are still
+  not redacted. Tier 0 PII recall on `validation2` rises from 94.6% to 95.3% and places on
+  `tuning-hw` from 88.9% to 91.1%, with no change in precision. The package licence is now
+  `Apache-2.0 AND CC-BY-4.0`; `scripts/build_places.py` rebuilds the list.
 - `offrecord eval` reports character precision on turn text alone (`prec(text)`; speaker
   labels inflated the old figure), the share of business context actually redacted rather
   than only flagged, the must-not-redact hit rate, and a `--no-denylist` run, which is what a
