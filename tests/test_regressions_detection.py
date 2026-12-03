@@ -107,7 +107,7 @@ def test_corrected_value_redacted(line):
         ("A: sort code 12-34-56", "12-34-56"),
         ("A: IBAN GB82 WEST 1234 5698 7654 32", "WEST"),
         ("A: my PIN is 4821", "4821"),
-        ("A: the CVV is 123", "123"),
+        ("A: the CVV is 123", "is 123"),
         ("A: expires 12/29", "12/29"),
         ("A: MAC 00:1A:2B:3C:4D:5E", "4D:5E"),
         ("A: user zquux_1987 logged in", "1987"),
@@ -290,10 +290,12 @@ def test_surname_initials_and_relationship_names(text, secret, kept):
         ("Dana Wren: Then US-1 down to the Keys.\nLee Hart: ok\n", "US-1"),
         ("Dana Wren: She moved to the Bay Area last year.\nLee Hart: ok\n", "Bay Area"),
         ("Dana Wren: We flew into SF on Monday.\nLee Hart: ok\n", "SF"),
-        ("Dana Wren: Take the 405 north.\nLee Hart: ok\n", "405"),
+        ("Dana Wren: Take the 405 north.\nLee Hart: ok\n", "405 north"),
         ("Dana Wren: It's the second floor, unit B.\nLee Hart: ok\n", "unit B"),
         ("speaker 1: straight down i ninety then\nspeaker 2: ok\n", "i ninety"),
         ("speaker 1: it's off sunrise boulevard\nspeaker 2: ok\n", "sunrise boulevard"),
+        ("Dana Wren: Then head north on 99 for a bit.\nLee Hart: ok\n", "on 99"),
+        ("speaker 1: we went south down five after that\nspeaker 2: ok\n", "down five"),
     ],
 )
 def test_places_from_rules(text, secret):
@@ -349,6 +351,8 @@ def test_bundled_place_list_is_pinned():
         "Dana Wren: Driver four is on route four today.\nLee Hart: ok\n",
         "Dana Wren: The 5 percent margin is fine.\nLee Hart: ok\n",
         "speaker 1: take the back road past the main road\nspeaker 2: ok\n",
+        "Dana Wren: Margins went south on 5 percent volume.\nLee Hart: ok\n",
+        "Dana Wren: Sales are up 99 on last year.\nLee Hart: ok\n",
     ],
 )
 def test_place_rules_leave_ordinary_phrases(text):

@@ -5,9 +5,9 @@ the originals in the LLM's answer. Offline at run time, on modest hardware.
 
 > offrecord reduces what you need to check before pasting a transcript into an LLM. It does
 > not remove the need to check. On the first sealed set (80 synthetic transcripts written
-> blind, scored once and now used for validation), the rules alone (Tier 0) fully redact 94.6%
-> of the personal data, and 54% of transcripts come out with none left; with the optional
-> local models (Tier 1) that is 96.3% and 64%. On real earnings calls Tier 0 redacts 87.0%.
+> blind, scored once and now used for validation), the rules alone (Tier 0) fully redact 95.3%
+> of the personal data, and 59% of transcripts come out with none left; with the optional
+> local models (Tier 1) that is 97.1% and 68%. On real earnings calls Tier 0 redacts 87.4%.
 > On the easiest set it reaches 99%: see [Status](#status-what-the-numbers-measure).
 > Apache-2.0; not yet on PyPI.
 
@@ -154,7 +154,7 @@ once at the end of the first release cycle, against targets fixed before it was 
 Tier 0 missed two targets, almost entirely because of places: 76 of its 78 misses were
 locations, caught 84% of the time against 96% on validation. Tier 1 halved the place misses.
 Brackets are 95% intervals. The set is now spent and is scored as `validation2`; place handling
-improved afterwards on new tuning data (not on this set), and it now scores 94.6% at Tier 0.
+improved afterwards on new tuning data (not on this set), and it now scores 95.3% at Tier 0.
 The next release will be scored once on a new sealed set of 60 transcripts, stored encrypted,
 against targets already fixed in [docs/eval-format.md](https://github.com/mohanenm/offrecord/blob/main/docs/eval-format.md).
 
@@ -168,17 +168,20 @@ For the default protection (personal data):
 
 | Set (transcripts) | Tier 0 PII recall | Tier 0 PII-clean | Tier 1 PII recall | Tier 1 PII-clean |
 | --- | --- | --- | --- | --- |
-| `validation2`, the first sealed set (80) | 94.6% | 54% | 96.3% | 64% |
+| `validation2`, the first sealed set (80) | 95.3% | 59% | 97.1% | 68% |
 | User set (8) | 88.9% | 25% | 90.2% | 25% |
 | `validation` (56) | 99.3% | 93% | 99.8% | 98% |
 | `validation`, no deny-list | 98.2% | 82% | | |
-| Earnings-21, real earnings calls (44) | 87.0% | | 90.1% | |
+| Earnings-21, real earnings calls (44) | 87.4% | | 89.9% | |
 | ai4privacy, short synthetic texts (43,501) | 88.2% | 78% | | |
 | Baseline: plain regexes, `validation` | 14.2% | 0% | | |
 | Baseline: Presidio defaults, `validation` | 62.7% | | | |
 
+The user set and ai4privacy rows were last scored before the latest place rules and the
+bundled place list; the other rows are current.
+
 Without a deny-list (what a new user gets before `offrecord init`), `validation2` and the user
-set barely move (94.5% and 88.9%); `validation` drops to 98.2% because its sets name clients and
+set barely move (95.3% and 88.9%); `validation` drops to 98.2% because its sets name clients and
 people in their deny-lists. Earnings-21 and ai4privacy were never tuned on and are scored as
 aggregates only (`scripts/earnings21_eval.py`, `scripts/ai4privacy_eval.py`); a whole earnings
 call is about 8,000 words, so a PII-clean rate per call means little there. The Presidio row
@@ -187,11 +190,11 @@ recognisers reject the reserved test domains the sets use, so it is a rough comp
 
 The cost of that recall, on `validation` (Tier 0 / Tier 1 / Tier 2):
 
-- precision on turn text, the share of redacted characters that are labelled: 80% / 73% / 69%
-  (on Earnings-21, whose labels cover fewer kinds of thing, 40% / 32%);
-- text redacted: 15% / 16% / 17%;
-- business context (figures, organisations, business topics): 45% / 47% / 47% redacted and a
-  further 46% / 50% / 50% flagged for review, which leaves it readable;
+- precision on turn text, the share of redacted characters that are labelled: 80% / 72% / 68%
+  (on Earnings-21, whose labels cover fewer kinds of thing, 40% / 31%);
+- text redacted: 15% / 18% / 18%;
+- business context (figures, organisations, business topics): 45% / 50% / 50% redacted and a
+  further 46% / 47% / 47% flagged for review, which leaves it readable;
 - must-not-redact words redacted (ordinary uses of a word that is a name elsewhere): 32% on
   `tuning-hw` at Tier 0.
 

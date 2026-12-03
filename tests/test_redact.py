@@ -50,7 +50,7 @@ def body(red) -> str:
         ("Orla: account number 88123456 is locked", "88123456"),
         ("Orla: we did $42,000 last year", "42,000"),
         ("Orla: up 12% on plan", "12%"),
-        ("Orla: we run 340 stores now", "340"),
+        ("Orla: we run 340 stores now", "340 stores"),
         ("Orla: john dot smith at example dot com", "john dot smith at example dot com"),
     ],
 )

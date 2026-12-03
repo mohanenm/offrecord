@@ -146,6 +146,12 @@ BARE_ROUTE = re.compile(
     r"(?=\s*(?:[,.;?!)]|$|\s(?:north|south|east|west|freeway|interchange|exit|through|past|"
     r"to|and|or|until|at|in|with|because|so|but)\b))"
 )
+# "head north on 99", "south down five": a road number right after a direction and a road word.
+DIRECTION_ROUTE = re.compile(
+    rf"(?i)\b(?:north|south|east|west)(?:bound)?\s+(?:on|up|down|along)\s+(?:the\s+)?"
+    rf"(?P<n>\d{{1,3}}|{_NUM_1_99})\b(?!\s*(?:%|percent|minutes?|miles?|blocks?|hours?|"
+    rf"feet|yards|or\s+so|more|of)\b)"
+)
 # A capitalised region after a lower-case "the" ("the Panhandle", "the Springs") or a
 # capitalised word before a region word ("Bay Area", "Front Range", "Western Slope").
 REGION_HEADS = frozenset(
@@ -478,7 +484,7 @@ class PeopleDetector:
         for m in ROUTE_RE.finditer(text):
             yield Span(f.id, m.start(), m.end(), "LOCATION", "people.place", 0.6, None,
                        "place:route", view="norm")  # fmt: skip
-        for m in BARE_ROUTE.finditer(text):
+        for m in itertools.chain(BARE_ROUTE.finditer(text), DIRECTION_ROUTE.finditer(text)):
             yield Span(f.id, m.start("n"), m.end("n"), "LOCATION", "people.place", 0.5, None,
                        "place:route", view="norm")  # fmt: skip
         toks = list(TOKEN_RE.finditer(text))
