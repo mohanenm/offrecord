@@ -430,7 +430,14 @@ class PeopleDetector:
         for m in INITIALS.finditer(text):
             if NOT_INITIALS.match(m.group()):
                 continue
-            yield Span(f.id, m.start(), m.end(), "PERSON", "people.initials", 0.5, None,
+            # The word after the initials is a surname only if it could be one: "T. agree" and
+            # "T. The" keep "agree" and "The" ("J. Rose" stays whole).
+            end = m.end()
+            last = m.group().rsplit(".", 1)[-1].lstrip()
+            if len(last) > 1 and (last.lower() in FUNCTION_WORDS or
+                                  (last[0].islower() and is_common(last))):  # fmt: skip
+                end = m.end() - len(m.group().rsplit(".", 1)[-1])
+            yield Span(f.id, m.start(), end, "PERSON", "people.initials", 0.5, None,
                        "person:initials", view="norm")  # fmt: skip
 
     def _short_field(self, f: Field, text: str) -> Iterator[Span]:

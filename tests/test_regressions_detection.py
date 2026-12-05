@@ -284,6 +284,21 @@ def test_surname_initials_and_relationship_names(text, secret, kept):
 
 
 @pytest.mark.parametrize(
+    ("line", "secret", "kept"),
+    [
+        ("I think Marco T. agree with it.", "T.", "agree with"),
+        ("I met Marco T. The plan works.", "T.", "The plan"),
+        ("Marco T. had the numbers.", "T.", "had the numbers"),
+        ("J. Rose signed it.", "Rose", "signed"),
+    ],
+)
+def test_initials_take_only_a_name_after_them(line, secret, kept):
+    out = body(run(f"Dana Wren: {line}\nLee Hart: ok\n")[0])
+    assert secret not in out
+    assert kept in out
+
+
+@pytest.mark.parametrize(
     ("text", "secret"),
     [
         ("Dana Wren: We drove I-10 through the Panhandle.\nLee Hart: ok\n", "Panhandle"),
