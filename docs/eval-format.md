@@ -22,7 +22,7 @@ There are three kinds of evaluation input:
 | `tuning-hw` | 80 agent-written transcripts in inline markup | Tuning |
 | `validation` | 14 templates, 56 transcripts (formerly called `heldout`) | Checking that a change generalises |
 | `validation2` | 20 templates, 80 transcripts: the first sealed set | Opened once for the first release; now a second validation set |
-| `sealed` | 60 agent-written transcripts in inline markup, encrypted | Scored once, at the next release check |
+| `sealed` | 60 agent-written transcripts in inline markup, encrypted | Scored once, at the first release expected to meet the release check |
 | `user` | 8 agent-written transcripts in inline markup | Reported separately; not tuned on directly (see below) |
 
 Everything except the `tuning` templates was written by coding agents that were given only
@@ -42,8 +42,8 @@ ordinary words ("Grace Hill"), so expect lower recall on names than these sets s
 detectors were developed, so it is no longer blind; it now serves to catch changes that help
 the tuning sets but do not generalise. `sealed` replaced it as the blind set and was opened
 once, at the end of the first release cycle; its result is in the README. It is no longer
-blind either, so it is scored as `validation2` and the next release is scored on a new sealed
-set.
+blind either, so it is scored as `validation2`, and the first release expected to meet the
+release check is scored on a new sealed set.
 
 The new `sealed` set was written by three separately briefed agents (ordinary business calls;
 speech-to-text style, mostly lower case with recogniser errors; calls heavy in personal data),

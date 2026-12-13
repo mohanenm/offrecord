@@ -10,7 +10,7 @@ the originals in the LLM's answer. Offline at run time, on modest hardware.
 > local models (Tier 1) that is 97.1% and 68%. On real earnings calls Tier 0 redacts 87.4%.
 > On the easiest set it reaches 99%: see [Status](#status-what-the-numbers-measure).
 > Version 0.1.0 is an alpha that does not yet meet its own release check
-> ([Status](#010-is-an-alpha)). Apache-2.0; not yet on PyPI.
+> ([Status](#010-is-an-alpha)). Apache-2.0.
 
 ## Who it is for
 
@@ -128,7 +128,7 @@ and checksums.
 
 ### 0.1.0 is an alpha
 
-0.1.0 was released without the release check in
+0.1.0 ships without the release check in
 [docs/eval-format.md](https://github.com/mohanenm/offrecord/blob/main/docs/eval-format.md),
 because the rules alone (Tier 0) are still below three of its seven targets on `validation2`:
 
