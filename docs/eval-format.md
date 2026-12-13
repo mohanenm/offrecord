@@ -68,8 +68,10 @@ validation drops below 0.85.
 
 ### Release check (fixed before the next sealed set is written)
 
-The next release is scored once on a new sealed set, at every tier, with no changes in
-between, and the result is published whether it passes or not. Tier 0 carries the claim:
+The first release expected to meet these targets is scored once on a new sealed set, at every
+tier, with no changes in between, and the result is published whether it passes or not. Until
+then releases are alphas (0.1.0 is one), are not scored on the sealed set, and say which
+targets they miss. Tier 0 carries the claim:
 
 1. PII recall at least 97%.
 2. Every PII category with at least 20 labels at least 90% (one weak category, such as places

@@ -9,7 +9,8 @@ the originals in the LLM's answer. Offline at run time, on modest hardware.
 > of the personal data, and 59% of transcripts come out with none left; with the optional
 > local models (Tier 1) that is 97.1% and 68%. On real earnings calls Tier 0 redacts 87.4%.
 > On the easiest set it reaches 99%: see [Status](#status-what-the-numbers-measure).
-> Apache-2.0; not yet on PyPI.
+> Version 0.1.0 is an alpha that does not yet meet its own release check
+> ([Status](#010-is-an-alpha)). Apache-2.0; not yet on PyPI.
 
 ## Who it is for
 
@@ -125,6 +126,25 @@ and checksums.
 
 ## Status: what the numbers measure
 
+### 0.1.0 is an alpha
+
+0.1.0 was released without the release check in
+[docs/eval-format.md](https://github.com/mohanenm/offrecord/blob/main/docs/eval-format.md),
+because the rules alone (Tier 0) are still below three of its seven targets on `validation2`:
+
+| Release check, Tier 0 | Target | `validation2` now |
+| --- | --- | --- |
+| PII recall | 97% | 95.3% |
+| Places, the weakest category | 90% | 89.2% |
+| PII-clean transcripts | 80% | 59% |
+
+It meets the other four there: names, contact details, accounts, cards and SSNs (99.5%, with
+96% of transcripts leaking none of them), precision on turn text (78%), Tier 1 at least Tier 0
+on recall and clean transcripts, and Earnings-21 (87.4%).
+`validation2` has judged many changes since it was opened, so these numbers are optimistic.
+The new sealed set stays unopened until a release is expected to meet every target; that
+release will be scored on it once, and the result published whether it passes or not.
+
 All evaluation data is synthetic: generated conversations with invented names, companies and
 numbers. Apart from the tuning templates, the sets were written by coding agents that saw only
 the format description, never the detector code, so their phrasing is independent of the
@@ -155,8 +175,9 @@ Tier 0 missed two targets, almost entirely because of places: 76 of its 78 misse
 locations, caught 84% of the time against 96% on validation. Tier 1 halved the place misses.
 Brackets are 95% intervals. The set is now spent and is scored as `validation2`; place handling
 improved afterwards on new tuning data (not on this set), and it now scores 95.3% at Tier 0.
-The next release will be scored once on a new sealed set of 60 transcripts, stored encrypted,
-against targets already fixed in [docs/eval-format.md](https://github.com/mohanenm/offrecord/blob/main/docs/eval-format.md).
+A new sealed set of 60 transcripts, stored encrypted, waits for the first release expected to
+meet the targets fixed in [docs/eval-format.md](https://github.com/mohanenm/offrecord/blob/main/docs/eval-format.md);
+0.1.0 is not that release (see above).
 
 ### Current numbers
 

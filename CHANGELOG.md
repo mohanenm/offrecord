@@ -4,6 +4,13 @@ All notable changes. Format based on Keep a Changelog. Versions are unreleased u
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
+First public version, an alpha. It does not meet the release check in docs/eval-format.md and
+was not scored on the new sealed set: on `validation2` the rules alone (Tier 0) reach 95.3% PII
+recall against 97%, 89.2% on places against 90%, and 59% PII-clean transcripts against 80%.
+See the README's Status section for every number and what it measures.
+
 ### Added
 - A bundled list of 9,787 place names from GeoNames (CC BY 4.0, 50 KB), for places made of
   ordinary words that the other rules miss ("grand rapids", "Reading"). A single word needs a
