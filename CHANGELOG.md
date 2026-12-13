@@ -138,6 +138,8 @@ All notable changes. Format based on Keep a Changelog. Versions are unreleased u
   longer.
 
 ### Fixed
+- An initial no longer takes the ordinary word after it into the name: in "Marco T. agree" and
+  "Marco T. The plan", only "T." is redacted ("J. Rose" stays whole).
 - A dictated email that starts with a speaker's name ("tomasz dot w at example dot com") is
   redacted as an email, not as that speaker, so restore puts the address back.
 - The bundled SCOWL licence was cut off partway; the full notice now ships.
