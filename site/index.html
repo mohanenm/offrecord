@@ -60,7 +60,7 @@
 <section class="part" id="exhibit-a" aria-labelledby="exhibit-a-h">
   <p class="kicker">Exhibit A</p>
   <h2 class="n" id="exhibit-a-h">A call, before and after.</h2>
-  <p class="lede n">A short call written for this page, with invented people, numbers and places, run through offrecord&nbsp;0.0.1 with no models. Bars land where the tool found something, then its real output takes the input&rsquo;s place.</p>
+  <p class="lede n">A short call written for this page, with invented people, numbers and places, run through offrecord&nbsp;0.0.1 at Tier&nbsp;0, rules only. Bars land where the tool found something, then its real output takes the input&rsquo;s place.</p>
 
   <figure class="tx" id="tx" data-view="in">
     <figcaption class="tx-cap">
@@ -126,7 +126,7 @@
       </li>
       <li>
         <p class="out">B: Understood. I&rsquo;ll copy <span class="ph">&lt;P422&gt;</span> instead.</p>
-        <p class="note"><strong>Rules only.</strong> Everything on this page ran at Tier&nbsp;0: no model, nothing downloaded. This call took about a tenth of a second on a laptop.</p>
+        <p class="note"><strong>Rules only.</strong> Everything on this page ran at Tier&nbsp;0, the default: no model, nothing downloaded. Tiers&nbsp;1 and 2 add local models (<a href="#tiers">below</a>). This call took about a tenth of a second on a laptop.</p>
       </li>
     </ol>
     <p class="after">offrecord 0.0.1 with the spoken-email fix (<a href="https://github.com/mohanenm/offrecord/pull/9">#9</a>). Placeholder numbers change on every run; everything else here is the tool&rsquo;s output as printed.</p>
@@ -253,11 +253,11 @@ Tomasz Wierzbicki: Understood. I'll copy Marcus Feld instead.</textarea>
   <ol class="qa">
     <li>
       <p class="q n"><span>Q.</span><span>Does it catch every name?</span></p>
-      <p class="a n"><span>A.</span><span><span class="no">No.</span> Without models, names that are ordinary words (&ldquo;Amber&rdquo;, &ldquo;Art&rdquo;) get through unless they are in your deny-list, a speaker label, or follow a cue like &ldquo;my name is&rdquo;. Tier&nbsp;1 catches most of them.</span></p>
+      <p class="a n"><span>A.</span><span><span class="no">No.</span> At Tier&nbsp;0, names that are ordinary words (&ldquo;Amber&rdquo;, &ldquo;Art&rdquo;) get through unless they are in your deny-list, a speaker label, or follow a cue like &ldquo;my name is&rdquo;. Tier&nbsp;1 catches most of them.</span></p>
     </li>
     <li>
       <p class="q n"><span>Q.</span><span>And places?</span></p>
-      <p class="a n"><span>A.</span><span>Its weakest category without models. Places that are ordinary words (&ldquo;Mobile&rdquo;, &ldquo;Reading&rdquo;), or written in lower case with no &ldquo;in&rdquo; or &ldquo;from&rdquo; before them, are the usual misses. Tier&nbsp;1 catches about half of those.</span></p>
+      <p class="a n"><span>A.</span><span>Its weakest category at Tier&nbsp;0. Places that are ordinary words (&ldquo;Mobile&rdquo;, &ldquo;Reading&rdquo;), or written in lower case with no &ldquo;in&rdquo; or &ldquo;from&rdquo; before them, are the usual misses. Tier&nbsp;1 catches about half of those.</span></p>
     </li>
     <li>
       <p class="q n"><span>Q.</span><span>People described rather than named?</span></p>
@@ -320,7 +320,7 @@ Tomasz Wierzbicki: Understood. I'll copy Marcus Feld instead.</textarea>
       </tbody>
     </table>
   </div>
-  <p class="n">Higher tiers only add redactions; they never undo one. They also remove more that didn&rsquo;t need removing, and they are slower. Models arrive only through <code>offrecord setup</code>, pinned and checksummed.</p>
+  <p class="n">Higher tiers only add redactions; they never undo one. They also remove more that didn&rsquo;t need removing, and they are slower. Models download once through <code>offrecord setup</code>, pinned and checksummed, and run on your machine.</p>
 </section>
 
 <section class="part" id="privacy" aria-labelledby="privacy-h">
