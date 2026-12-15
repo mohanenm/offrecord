@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "offrecord"
-version = "0.0.1"
+version = "0.1.0"
 description = "Redact meeting and call transcripts offline before they reach an LLM, and restore the answer."
 readme = "README.md"
 license = "Apache-2.0 AND CC-BY-4.0"
