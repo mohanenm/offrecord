@@ -44,4 +44,9 @@ jobs:
           python -m pip list --outdated || true
       - run: mypy
       - run: pytest -q
-      - run: pip-audit --strict --skip-editable
+      # --strict fails on any package it skips, and offrecord itself is installed editable:
+      # audit a frozen list of everything else instead.
+      - name: Known vulnerabilities in the newest releases
+        run: |
+          python -m pip freeze --exclude-editable > /tmp/frozen.txt
+          pip-audit --strict --no-deps --disable-pip -r /tmp/frozen.txt
