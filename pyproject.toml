@@ -61,10 +61,10 @@ llm = [
 dev = [
     "pytest==9.2.0",
     "hypothesis==6.168.5",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "pip-audit==2.10.1",
     "mypy==2.4.1",
-    "types-PyYAML==6.0.12.20261122",
+    "types-PyYAML==6.0.12.20261206",
     "build==1.6.1",
 ]
 
